@@ -1,4 +1,4 @@
-import { evaluateDataFreshness, type DataFreshnessInfo } from "./google-search-console";
+import { computeIndexationStall, evaluateDataFreshness, type DataFreshnessInfo } from "./google-search-console";
 
 /**
  * Google Search Console — Page Indexing & Coverage Snapshot Data Layer
@@ -137,6 +137,8 @@ export interface ImportedGscCoverageReport {
     ctr: string;
     note: string;
   };
+  stalledDays: number;
+  isIndexationStalled: boolean;
   freshness: DataFreshnessInfo;
 }
 
@@ -144,9 +146,12 @@ export interface ImportedGscCoverageReport {
  * Latest imported Google Search Console coverage report provided by site owner.
  * Strictly separated from live Search Analytics / URL Inspection API metrics.
  */
-export const LATEST_IMPORTED_GSC_COVERAGE_REPORT: Omit<ImportedGscCoverageReport, "freshness"> = {
+export const LATEST_IMPORTED_GSC_COVERAGE_REPORT: Omit<
+  ImportedGscCoverageReport,
+  "freshness" | "stalledDays" | "isIndexationStalled"
+> = {
   propertyUrl: "https://ukcalc.jomovate.com/",
-  datasetDate: "2026-10-10",
+  datasetDate: "2026-12-14",
   indexedStuckSince: "2026-10-10",
   capturedDate: "2026-12-18",
   source: "Imported GSC Coverage Report",
@@ -167,8 +172,15 @@ export const LATEST_IMPORTED_GSC_COVERAGE_REPORT: Omit<ImportedGscCoverageReport
 };
 
 export function getLatestImportedGscCoverageReport(now: Date = new Date()): ImportedGscCoverageReport {
+  const { stalledDays, isIndexationStalled } = computeIndexationStall(
+    LATEST_IMPORTED_GSC_COVERAGE_REPORT.indexedStuckSince,
+    now
+  );
+
   return {
     ...LATEST_IMPORTED_GSC_COVERAGE_REPORT,
+    stalledDays,
+    isIndexationStalled,
     freshness: evaluateDataFreshness(
       LATEST_IMPORTED_GSC_COVERAGE_REPORT.datasetDate,
       "IMPORTED_COVERAGE_REPORT",

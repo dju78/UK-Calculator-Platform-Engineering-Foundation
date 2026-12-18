@@ -64,6 +64,7 @@ export interface UrlInspectionMetric {
   robotsTxtState: string;
   crawledAs: string | null;
   inspectedAt: string;
+  statusCode?: number;
   error?: string;
 }
 
@@ -75,7 +76,48 @@ export interface GscSitemapMetric {
   warnings: number;
   errors: number;
   submittedUrls: number | null;
-  indexedUrls: number | null;
+}
+
+export const MAX_INSPECTION_URLS_PER_RUN = 10;
+export const GSC_ANALYTICS_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+export const GSC_INSPECTION_CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes
+/** Failed / partial results are cached briefly so repeated admin page loads do not hammer a failing API. */
+export const GSC_FAILURE_CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes
+/** After a full HTTP 429, no further requests are sent for this long (quota protection). */
+export const GSC_RATE_LIMIT_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
+
+/*
+ * Synchronisation model (documented in docs/TECHNICAL_SEO_AUDIT_2026_12.md):
+ * there is NO scheduled/cron sync. Google Search Console is queried on demand
+ * when an authenticated admin loads /seo or calls /api/search-console. Results
+ * are held in this per-process, in-memory cache (successful results for the
+ * TTLs above, failures for GSC_FAILURE_CACHE_TTL_MS), concurrent identical
+ * requests share one in-flight promise, and a full 429 opens a cooldown during
+ * which no request is sent. The cache is per serverless instance, so a cold
+ * start may issue a fresh request.
+ */
+const gscAnalyticsCache = new Map<string, { expiresAt: number; value: AdminGoogleSearchOverview }>();
+const gscInspectionCache = new Map<string, { expiresAt: number; value: AdminGscIndexMonitoring }>();
+const gscInFlight = new Map<string, Promise<unknown>>();
+const gscCooldownUntil = new Map<"analytics" | "inspection", number>();
+
+export function clearGscApiCache(): void {
+  gscAnalyticsCache.clear();
+  gscInspectionCache.clear();
+  gscInFlight.clear();
+  gscCooldownUntil.clear();
+}
+
+function cacheTtlFor(status: ExternalProviderStatus, successTtl: number): number {
+  return status === "CONNECTED" ? successTtl : GSC_FAILURE_CACHE_TTL_MS;
+}
+
+function dedupe<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const existing = gscInFlight.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+  const p = run().finally(() => gscInFlight.delete(key));
+  gscInFlight.set(key, p);
+  return p;
 }
 
 export interface AdminGscIndexMonitoring {
@@ -171,6 +213,19 @@ export function evaluateDataFreshness(
     freshnessStatus,
     freshnessLabel,
   };
+}
+
+/** Days an imported indexed count has been unchanged, and whether that counts as stalled (> 14 days). */
+export function computeIndexationStall(
+  indexedStuckSince: string,
+  now: Date = new Date(),
+  stalledAfterDays: number = 14
+): { stalledDays: number; isIndexationStalled: boolean } {
+  const stuckDate = new Date(indexedStuckSince);
+  const stalledDays = Number.isNaN(stuckDate.getTime())
+    ? 0
+    : Math.max(0, Math.floor((now.getTime() - stuckDate.getTime()) / (1000 * 60 * 60 * 24)));
+  return { stalledDays, isIndexationStalled: stalledDays > stalledAfterDays };
 }
 
 export interface SearchAnalyticsQueryOptions {
@@ -298,9 +353,14 @@ export async function fetchGoogleOAuthAccessToken(
       return { error: errorDesc, statusCode: res.status };
     }
 
-    const data = await res.json();
-    if (!data || !data.access_token) {
-      return { error: "Missing access_token in token response", statusCode: 500 };
+    let data: any;
+    try {
+      data = await res.json();
+    } catch {
+      return { error: "Malformed JSON in OAuth token response", statusCode: 502 };
+    }
+    if (!data || typeof data !== "object" || !data.access_token) {
+      return { error: "Missing access_token in token response", statusCode: 502 };
     }
 
     return { accessToken: data.access_token };
@@ -397,7 +457,15 @@ export async function queryGoogleSearchAnalytics(
       return { error: msg, statusCode: res.status };
     }
 
-    const data = await res.json();
+    let data: any;
+    try {
+      data = await res.json();
+    } catch {
+      return { error: "Malformed JSON in Search Analytics API response", statusCode: 502 };
+    }
+    if (!data || typeof data !== "object" || (data.rows !== undefined && !Array.isArray(data.rows))) {
+      return { error: "Malformed Search Analytics API response structure", statusCode: 502 };
+    }
     return { rows: data.rows || [] };
   } catch (err: any) {
     return {
@@ -520,8 +588,16 @@ export async function queryGoogleSearchAnalyticsAdvanced(
       return { error: msg, statusCode: res.status };
     }
 
-    const data = await res.json();
-    const rows = data.rows || [];
+    let data: any;
+    try {
+      data = await res.json();
+    } catch {
+      return { error: "Malformed JSON in Search Analytics API response", statusCode: 502 };
+    }
+    if (!data || typeof data !== "object" || (data.rows !== undefined && !Array.isArray(data.rows))) {
+      return { error: "Malformed Search Analytics API response structure", statusCode: 502 };
+    }
+    const rows: any[] = data.rows || [];
 
     const dims = options.dimensions || ["query"];
     const isQueryPage = dims.includes("query") && dims.includes("page");
@@ -756,7 +832,7 @@ export function buildEmptyGoogleSearchOverview(
     lastUpdated: "Not available",
     freshness: evaluateDataFreshness(null, "GSC_API_SEARCH_ANALYTICS", 5),
     notes: config.isConfigured
-      ? "Google Search Console service account configured. Read-only search performance metrics will sync automatically."
+      ? "Google Search Console service account configured. Read-only metrics are fetched on demand when /seo is loaded (no scheduled sync)."
       : "Google Search Console is not connected. To connect, provision GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_SERVICE_ACCOUNT_KEY.",
   };
 }
@@ -779,15 +855,71 @@ export async function fetchLiveGoogleSearchOverview(
     );
   }
 
+  const cacheKey = `${siteUrl}:${period}`;
+  const cached = gscAnalyticsCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+
+  const cooldownUntil = gscCooldownUntil.get("analytics") ?? 0;
+  if (cooldownUntil > Date.now()) {
+    return buildEmptyGoogleSearchOverview(
+      siteUrl,
+      "RATE_LIMITED",
+      "Google API Rate Limit Exceeded",
+      "RATE_LIMITED",
+      `Search Console API returned HTTP 429. Requests paused until ${new Date(cooldownUntil).toISOString()} to protect quota.`,
+      period
+    );
+  }
+
+  return dedupe(`analytics:${cacheKey}`, async () => {
+    const result = await fetchLiveGoogleSearchOverviewUncached(config, siteUrl, period);
+    if (result.status === "RATE_LIMITED" || result.errorCode === "RATE_LIMITED") {
+      gscCooldownUntil.set("analytics", Date.now() + GSC_RATE_LIMIT_COOLDOWN_MS);
+    }
+    gscAnalyticsCache.set(cacheKey, {
+      expiresAt: Date.now() + cacheTtlFor(result.status, GSC_ANALYTICS_CACHE_TTL_MS),
+      value: result,
+    });
+    return result;
+  });
+}
+
+async function fetchLiveGoogleSearchOverviewUncached(
+  config: ReturnType<typeof getGoogleSearchConsoleConfig>,
+  siteUrl: string,
+  period: SearchConsolePeriod
+): Promise<AdminGoogleSearchOverview> {
   // 1. Authenticate & Obtain OAuth2 Access Token
   const tokenResult = await fetchGoogleOAuthAccessToken(config.clientEmail, config.privateKey);
   if ("error" in tokenResult) {
     const isAuth = tokenResult.statusCode === 400 || tokenResult.statusCode === 401;
+    const isForbidden = tokenResult.statusCode === 403;
+    const isRateLimited = tokenResult.statusCode === 429;
     return buildEmptyGoogleSearchOverview(
       siteUrl,
-      isAuth ? "AUTH_ERROR" : "UNAVAILABLE",
-      isAuth ? "Google Authentication Failed" : "OAuth Token Exchange Failed",
-      isAuth ? "AUTH_ERROR" : "NETWORK_ERROR",
+      isForbidden
+        ? "PERMISSION_DENIED"
+        : isRateLimited
+        ? "RATE_LIMITED"
+        : isAuth
+        ? "AUTH_ERROR"
+        : "UNAVAILABLE",
+      isForbidden
+        ? "Search Console Permission Denied"
+        : isRateLimited
+        ? "Google API Rate Limit Exceeded"
+        : isAuth
+        ? "Google Authentication Failed"
+        : "OAuth Token Exchange Failed",
+      isForbidden
+        ? "PERMISSION_DENIED"
+        : isRateLimited
+        ? "RATE_LIMITED"
+        : isAuth
+        ? "AUTH_ERROR"
+        : "NETWORK_ERROR",
       tokenResult.error,
       period
     );
@@ -806,6 +938,16 @@ export async function fetchLiveGoogleSearchOverview(
   );
 
   if (queryResult.error) {
+    if (queryResult.statusCode === 401) {
+      return buildEmptyGoogleSearchOverview(
+        siteUrl,
+        "AUTH_ERROR",
+        "Google Authentication Failed",
+        "AUTH_ERROR",
+        queryResult.error,
+        period
+      );
+    }
     if (queryResult.statusCode === 403) {
       return buildEmptyGoogleSearchOverview(
         siteUrl,
@@ -840,7 +982,7 @@ export async function fetchLiveGoogleSearchOverview(
       siteUrl,
       "UNAVAILABLE",
       "Google Search Console Unreachable",
-      "NETWORK_ERROR",
+      queryResult.statusCode === 502 ? "MALFORMED_RESPONSE" : "NETWORK_ERROR",
       queryResult.error,
       period
     );
@@ -854,6 +996,28 @@ export async function fetchLiveGoogleSearchOverview(
     dateRange.endDate,
     "page"
   );
+
+  if (pageResult.error) {
+    const partial = mapGoogleSearchAnalyticsResponse(
+      queryResult.rows || [],
+      [],
+      siteUrl,
+      period,
+      dateRange
+    );
+    return {
+      ...partial,
+      status: "DEGRADED",
+      statusLabel: "Partial Search Analytics Failure (Landing Pages Unavailable)",
+      isConnected: false,
+      errorCode: pageResult.statusCode === 429 ? "RATE_LIMITED" : "PARTIAL_FAILURE",
+      errorMessage: `Queries loaded, but landing pages query failed: ${pageResult.error}`,
+      freshness: {
+        ...evaluateDataFreshness(null, "GSC_API_SEARCH_ANALYTICS", 5),
+        freshnessLabel: "Partial failure — incomplete data",
+      },
+    };
+  }
 
   return mapGoogleSearchAnalyticsResponse(
     queryResult.rows || [],
@@ -952,12 +1116,54 @@ export async function inspectGoogleSearchUrl(
         robotsTxtState: "UNKNOWN",
         crawledAs: null,
         inspectedAt,
+        statusCode: res.status,
         error: msg,
       };
     }
 
-    const data = await res.json();
-    const idx = data?.inspectionResult?.indexStatusResult || {};
+    let data: any;
+    try {
+      data = await res.json();
+    } catch {
+      return {
+        url: fullUrl,
+        path,
+        label,
+        verdict: "ERROR",
+        coverageState: "Malformed API response",
+        indexingState: "UNKNOWN",
+        lastCrawlTime: null,
+        googleCanonical: null,
+        userCanonical: null,
+        pageFetchState: "UNKNOWN",
+        robotsTxtState: "UNKNOWN",
+        crawledAs: null,
+        inspectedAt,
+        statusCode: 502,
+        error: "Malformed JSON in URL Inspection API response",
+      };
+    }
+
+    const idx = data?.inspectionResult?.indexStatusResult;
+    if (!idx || typeof idx !== "object") {
+      return {
+        url: fullUrl,
+        path,
+        label,
+        verdict: "ERROR",
+        coverageState: "Malformed API response",
+        indexingState: "UNKNOWN",
+        lastCrawlTime: null,
+        googleCanonical: null,
+        userCanonical: null,
+        pageFetchState: "UNKNOWN",
+        robotsTxtState: "UNKNOWN",
+        crawledAs: null,
+        inspectedAt,
+        statusCode: 502,
+        error: "Missing inspectionResult.indexStatusResult in URL Inspection API response",
+      };
+    }
 
     return {
       url: fullUrl,
@@ -973,6 +1179,7 @@ export async function inspectGoogleSearchUrl(
       robotsTxtState: idx.robotsTxtState || "ROBOTS_TXT_STATE_UNSPECIFIED",
       crawledAs: idx.crawledAs || null,
       inspectedAt,
+      statusCode: 200,
     };
   } catch (err: any) {
     return {
@@ -989,6 +1196,7 @@ export async function inspectGoogleSearchUrl(
       robotsTxtState: "UNKNOWN",
       crawledAs: null,
       inspectedAt,
+      statusCode: err.name === "AbortError" ? 504 : 503,
       error: err.message || "Network error",
     };
   }
@@ -1027,8 +1235,24 @@ export async function fetchGoogleSearchSitemaps(
       };
     }
 
-    const data = await res.json();
-    const rawList: any[] = data?.sitemap || [];
+    let data: any;
+    try {
+      data = await res.json();
+    } catch {
+      return {
+        sitemaps: [],
+        error: "Malformed JSON in Sitemaps API response",
+        statusCode: 502,
+      };
+    }
+    if (!data || typeof data !== "object" || (data.sitemap !== undefined && !Array.isArray(data.sitemap))) {
+      return {
+        sitemaps: [],
+        error: "Malformed Sitemaps API response structure",
+        statusCode: 502,
+      };
+    }
+    const rawList: any[] = data.sitemap || [];
 
     const sitemaps: GscSitemapMetric[] = rawList.map((s) => {
       const webContent = Array.isArray(s.contents)
@@ -1042,7 +1266,6 @@ export async function fetchGoogleSearchSitemaps(
         warnings: Number(s.warnings || 0),
         errors: Number(s.errors || 0),
         submittedUrls: webContent?.submitted != null ? Number(webContent.submitted) : null,
-        indexedUrls: webContent?.indexed != null ? Number(webContent.indexed) : null,
       };
     });
 
@@ -1081,17 +1304,80 @@ export async function getAdminGscIndexMonitoring(
     };
   }
 
-  const tokenResult = await fetchGoogleOAuthAccessToken(config.clientEmail, config.privateKey);
-  if ("error" in tokenResult) {
-    const isAuth = tokenResult.statusCode === 400 || tokenResult.statusCode === 401;
+  const boundedTargets = targetPaths.slice(0, MAX_INSPECTION_URLS_PER_RUN);
+  const cacheKey = `${siteUrl}:${boundedTargets.map((t) => t.path).join(",")}`;
+  const cached = gscInspectionCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+
+  const cooldownUntil = gscCooldownUntil.get("inspection") ?? 0;
+  if (cooldownUntil > Date.now()) {
     return {
       provider: "Google Search Console URL Inspection API",
       propertyUrl: siteUrl,
-      status: isAuth ? "AUTH_ERROR" : "UNAVAILABLE",
-      statusLabel: isAuth ? "Google Authentication Failed" : "OAuth Token Exchange Failed",
+      status: "RATE_LIMITED",
+      statusLabel: "Google API Rate Limit Exceeded",
       isConfigured: true,
       isConnected: false,
-      errorCode: isAuth ? "AUTH_ERROR" : "NETWORK_ERROR",
+      errorCode: "RATE_LIMITED",
+      errorMessage: `URL Inspection / Sitemaps API returned HTTP 429. Requests paused until ${new Date(cooldownUntil).toISOString()} to protect quota.`,
+      inspections: [],
+      sitemaps: [],
+      freshness: evaluateDataFreshness(null, "GSC_API_URL_INSPECTION", 1),
+      lastUpdated: "Not available",
+    };
+  }
+
+  return dedupe(`inspection:${cacheKey}`, async () => {
+    const result = await getAdminGscIndexMonitoringUncached(config, siteUrl, boundedTargets);
+    if (result.status === "RATE_LIMITED" || result.errorCode === "RATE_LIMITED") {
+      gscCooldownUntil.set("inspection", Date.now() + GSC_RATE_LIMIT_COOLDOWN_MS);
+    }
+    gscInspectionCache.set(cacheKey, {
+      expiresAt: Date.now() + cacheTtlFor(result.status, GSC_INSPECTION_CACHE_TTL_MS),
+      value: result,
+    });
+    return result;
+  });
+}
+
+async function getAdminGscIndexMonitoringUncached(
+  config: ReturnType<typeof getGoogleSearchConsoleConfig>,
+  siteUrl: string,
+  boundedTargets: Array<{ path: string; label: string }>
+): Promise<AdminGscIndexMonitoring> {
+  const tokenResult = await fetchGoogleOAuthAccessToken(config.clientEmail, config.privateKey);
+  if ("error" in tokenResult) {
+    const isAuth = tokenResult.statusCode === 400 || tokenResult.statusCode === 401;
+    const isForbidden = tokenResult.statusCode === 403;
+    const isRateLimited = tokenResult.statusCode === 429;
+    return {
+      provider: "Google Search Console URL Inspection API",
+      propertyUrl: siteUrl,
+      status: isForbidden
+        ? "PERMISSION_DENIED"
+        : isRateLimited
+        ? "RATE_LIMITED"
+        : isAuth
+        ? "AUTH_ERROR"
+        : "UNAVAILABLE",
+      statusLabel: isForbidden
+        ? "Search Console Permission Denied"
+        : isRateLimited
+        ? "Google API Rate Limit Exceeded"
+        : isAuth
+        ? "Google Authentication Failed"
+        : "OAuth Token Exchange Failed",
+      isConfigured: true,
+      isConnected: false,
+      errorCode: isForbidden
+        ? "PERMISSION_DENIED"
+        : isRateLimited
+        ? "RATE_LIMITED"
+        : isAuth
+        ? "AUTH_ERROR"
+        : "NETWORK_ERROR",
       errorMessage: tokenResult.error,
       inspections: [],
       sitemaps: [],
@@ -1104,17 +1390,24 @@ export async function getAdminGscIndexMonitoring(
   const [sitemapsResult, inspections] = await Promise.all([
     fetchGoogleSearchSitemaps(accessToken, siteUrl),
     Promise.all(
-      targetPaths.map((item) =>
+      boundedTargets.map((item) =>
         inspectGoogleSearchUrl(accessToken, item.path, siteUrl, item.label)
       )
     ),
   ]);
 
-  const permissionDenied =
-    sitemapsResult.statusCode === 403 ||
-    inspections.some((i) => i.error?.includes("403") || i.error?.toLowerCase().includes("permission"));
+  const failedInspections = inspections.filter((i) => Boolean(i.error));
+  const succeededInspections = inspections.filter((i) => !i.error);
+  const allStatusCodes = [
+    ...(sitemapsResult.statusCode ? [sitemapsResult.statusCode] : []),
+    ...failedInspections.map((i) => i.statusCode).filter((c): c is number => typeof c === "number"),
+  ];
 
-  if (permissionDenied) {
+  const has403 = allStatusCodes.includes(403);
+  const has401 = allStatusCodes.includes(401);
+  const has429 = allStatusCodes.includes(429);
+
+  if (has403) {
     return {
       provider: "Google Search Console URL Inspection API",
       propertyUrl: siteUrl,
@@ -1131,7 +1424,90 @@ export async function getAdminGscIndexMonitoring(
     };
   }
 
+  if (has401 && succeededInspections.length === 0) {
+    return {
+      provider: "Google Search Console URL Inspection API",
+      propertyUrl: siteUrl,
+      status: "AUTH_ERROR",
+      statusLabel: "Google Authentication Failed",
+      isConfigured: true,
+      isConnected: false,
+      errorCode: "AUTH_ERROR",
+      errorMessage: sitemapsResult.error || failedInspections[0]?.error || "HTTP 401 Unauthorized",
+      inspections: [],
+      sitemaps: [],
+      freshness: evaluateDataFreshness(null, "GSC_API_URL_INSPECTION", 1),
+      lastUpdated: "Not available",
+    };
+  }
+
+  if (has429 && succeededInspections.length === 0) {
+    return {
+      provider: "Google Search Console URL Inspection API",
+      propertyUrl: siteUrl,
+      status: "RATE_LIMITED",
+      statusLabel: "Google API Rate Limit Exceeded",
+      isConfigured: true,
+      isConnected: false,
+      errorCode: "RATE_LIMITED",
+      errorMessage: "Google Search Console URL Inspection quota exceeded (HTTP 429).",
+      inspections: [],
+      sitemaps: [],
+      freshness: evaluateDataFreshness(null, "GSC_API_URL_INSPECTION", 1),
+      lastUpdated: "Not available",
+    };
+  }
+
+  if (succeededInspections.length === 0 && (failedInspections.length > 0 || sitemapsResult.error)) {
+    return {
+      provider: "Google Search Console URL Inspection API",
+      propertyUrl: siteUrl,
+      status: "UNAVAILABLE",
+      statusLabel: "Search Console API Unreachable",
+      isConfigured: true,
+      isConnected: false,
+      errorCode: allStatusCodes.includes(502) ? "MALFORMED_RESPONSE" : "UNAVAILABLE",
+      errorMessage:
+        failedInspections[0]?.error ||
+        sitemapsResult.error ||
+        "All URL Inspection and Sitemaps API requests failed.",
+      inspections: [],
+      sitemaps: [],
+      freshness: evaluateDataFreshness(null, "GSC_API_URL_INSPECTION", 1),
+      lastUpdated: "Not available",
+    };
+  }
+
   const nowIso = new Date().toISOString();
+
+  if (failedInspections.length > 0 || sitemapsResult.error) {
+    const reasons = [
+      ...(sitemapsResult.error ? [`Sitemaps API: ${sitemapsResult.error}`] : []),
+      ...failedInspections.map((f) => `${f.path}: ${f.error}`),
+    ];
+    return {
+      provider: "Google Search Console URL Inspection API",
+      propertyUrl: siteUrl,
+      status: "DEGRADED",
+      statusLabel: has429
+        ? "URL Inspection Partially Rate Limited"
+        : "Partial URL Inspection Failure",
+      isConfigured: true,
+      isConnected: false,
+      errorCode: has429 ? "RATE_LIMITED" : "PARTIAL_FAILURE",
+      errorMessage: `${failedInspections.length} URL(s) or Sitemaps query failed: ${reasons.slice(0, 3).join("; ")}`,
+      inspections,
+      sitemaps: sitemapsResult.sitemaps,
+      freshness: {
+        ...evaluateDataFreshness(nowIso, "GSC_API_URL_INSPECTION", 1),
+        isStale: true,
+        freshnessStatus: "STALE",
+        freshnessLabel: "Partial failure — incomplete inspection data",
+      },
+      lastUpdated: nowIso,
+    };
+  }
+
   return {
     provider: "Google Search Console URL Inspection API",
     propertyUrl: siteUrl,

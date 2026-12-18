@@ -105,6 +105,8 @@ export default async function SEOPage({
                       ? "Rate Limited"
                       : gsc.status === "QUERY_ERROR"
                       ? "Query Error"
+                      : gsc.status === "DEGRADED"
+                      ? "Warning"
                       : gsc.status === "UNAVAILABLE"
                       ? "Unavailable"
                       : "Not configured"
@@ -125,7 +127,7 @@ export default async function SEOPage({
                 )}
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Official organic search traffic metrics via Google Search Console Search Analytics API (webmasters.readonly).
+                Official organic search traffic metrics via Google Search Console Search Analytics API (webmasters.readonly). Runs on-demand on admin load (15-min TTL cache).
               </p>
             </div>
 
@@ -377,6 +379,10 @@ export default async function SEOPage({
                   status={
                     indexMonitoring.status === "CONNECTED"
                       ? "Connected"
+                      : indexMonitoring.status === "DEGRADED"
+                      ? "Warning"
+                      : indexMonitoring.status === "RATE_LIMITED"
+                      ? "Rate Limited"
                       : indexMonitoring.status === "AUTH_ERROR"
                       ? "Auth Error"
                       : indexMonitoring.status === "PERMISSION_DENIED"
@@ -390,6 +396,8 @@ export default async function SEOPage({
                   className={`text-[10px] font-mono px-2 py-0.5 rounded border font-semibold ${
                     indexMonitoring.freshness.freshnessStatus === "FRESH"
                       ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                      : indexMonitoring.freshness.freshnessStatus === "STALE" || indexMonitoring.freshness.freshnessStatus === "UNAVAILABLE"
+                      ? "bg-rose-50 text-rose-800 border-rose-200"
                       : "bg-amber-50 text-amber-800 border-amber-200"
                   }`}
                 >
@@ -397,7 +405,7 @@ export default async function SEOPage({
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Automated per-URL inspection via Google Search Console URL Inspection API and Sitemaps API.
+                On-demand per-URL inspection via Google Search Console URL Inspection API and Sitemaps API (webmasters.readonly, 60-min TTL cache, capped at 10 URLs/run; not scheduled via cron).
               </p>
             </div>
             <div className="text-xs font-mono text-slate-600 bg-slate-50 px-2.5 py-1 rounded border border-slate-200">
@@ -405,7 +413,7 @@ export default async function SEOPage({
             </div>
           </div>
 
-          {!indexMonitoring.isConnected ? (
+          {!indexMonitoring.isConnected && indexMonitoring.inspections.length === 0 ? (
             <div className="p-3.5 rounded bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
               <div className="font-semibold text-slate-900">{indexMonitoring.statusLabel}</div>
               <p className="text-[11px] text-slate-600 leading-relaxed">
@@ -414,18 +422,25 @@ export default async function SEOPage({
             </div>
           ) : (
             <div className="space-y-4">
+              {indexMonitoring.status === "DEGRADED" && indexMonitoring.errorMessage && (
+                <div className="p-3 rounded bg-amber-50 border border-amber-200 text-xs text-amber-950">
+                  <span className="font-bold">{indexMonitoring.statusLabel}:</span> {indexMonitoring.errorMessage}
+                </div>
+              )}
               {indexMonitoring.sitemaps.length > 0 && (
                 <div className="border border-slate-200 rounded overflow-hidden">
-                  <div className="bg-slate-50 px-3.5 py-2 border-b border-slate-200 text-xs font-bold text-slate-800 uppercase tracking-wider">
-                    Submitted Sitemaps (Sitemaps API)
+                  <div className="bg-slate-50 px-3.5 py-2 border-b border-slate-200 text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center justify-between">
+                    <span>Submitted Sitemaps (Sitemaps API)</span>
+                    <span className="text-[10px] font-normal normal-case text-slate-500">
+                      Note: Google deprecated Sitemaps API contents[].indexed; use URL Inspection below for index status.
+                    </span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
                       <thead className="bg-slate-50/50 text-slate-600 font-semibold text-[11px]">
                         <tr>
                           <th scope="col" className="px-3 py-2">Sitemap URL</th>
-                          <th scope="col" className="px-3 py-2 text-right">Submitted</th>
-                          <th scope="col" className="px-3 py-2 text-right">Indexed</th>
+                          <th scope="col" className="px-3 py-2 text-right">Submitted URLs</th>
                           <th scope="col" className="px-3 py-2">Last Downloaded</th>
                           <th scope="col" className="px-3 py-2 text-right">Errors / Warnings</th>
                         </tr>
@@ -435,7 +450,6 @@ export default async function SEOPage({
                           <tr key={sm.path}>
                             <td className="px-3 py-2 font-mono text-slate-900">{sm.path}</td>
                             <td className="px-3 py-2 text-right font-mono">{sm.submittedUrls ?? "—"}</td>
-                            <td className="px-3 py-2 text-right font-mono">{sm.indexedUrls ?? "—"}</td>
                             <td className="px-3 py-2 font-mono text-slate-600">{sm.lastDownloaded || "Pending"}</td>
                             <td className="px-3 py-2 text-right font-mono">{sm.errors} / {sm.warnings}</td>
                           </tr>
@@ -489,18 +503,27 @@ export default async function SEOPage({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm font-bold text-slate-900">Google Search Console — Imported Coverage Report</h2>
+                <h2 className="text-sm font-bold text-slate-900">Google Search Console — Current Imported Coverage Report</h2>
                 <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 font-semibold">
                   Imported Coverage Report (Non-API)
                 </span>
-                {importedCoverage.freshness.isStale && (
+                <span
+                  className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border font-semibold ${
+                    importedCoverage.freshness.isStale
+                      ? "bg-rose-50 text-rose-800 border-rose-200"
+                      : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                  }`}
+                >
+                  Dataset: {importedCoverage.datasetDate} ({importedCoverage.freshness.freshnessLabel})
+                </span>
+                {importedCoverage.isIndexationStalled && (
                   <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 font-semibold">
-                    STALE DATA ({importedCoverage.freshness.freshnessLabel})
+                    STALLED INDEXATION ({importedCoverage.stalledDays}d since {importedCoverage.indexedStuckSince})
                   </span>
                 )}
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Latest exported GSC coverage report (Indexed stuck at {importedCoverage.indexedCount} since {importedCoverage.indexedStuckSince} • Captured {importedCoverage.capturedDate}).
+                Current exported GSC coverage report (Dataset: {importedCoverage.datasetDate} • Captured: {importedCoverage.capturedDate} • Indexed count unchanged at {importedCoverage.indexedCount} since {importedCoverage.indexedStuckSince}).
               </p>
             </div>
             <div className="text-xs font-mono text-slate-600 bg-slate-50 px-2.5 py-1 rounded border border-slate-200">
@@ -552,16 +575,18 @@ export default async function SEOPage({
           </div>
         </div>
 
-        {/* Google Search Console — Page Indexing & Coverage (Historical Snapshot) */}
-        <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        {/* Historical Baseline Snapshot (28 August 2026 — Archived for Comparison Only) */}
+        <div className="bg-slate-50/70 rounded-lg border border-slate-200 shadow-xs p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-slate-900">Google Search Console — Page Indexing & Coverage</h2>
-                <StatusBadge status="In Progress" />
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm font-bold text-slate-800">Historical Baseline Snapshot (28 August 2026 — Archived)</h2>
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">
+                  Archived Baseline (Superseded by {importedCoverage.datasetDate})
+                </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Official Google Search Console indexing report snapshot (Dataset: {seo.gscIndexingSnapshot.datasetDate} • Validation Initiated: {seo.gscIndexingSnapshot.validation.startedDate}).
+                Historical August 2026 baseline retained for trend comparison only (27 indexed → {importedCoverage.indexedCount} indexed in {importedCoverage.datasetDate} report).
               </p>
             </div>
             <div className="text-xs font-mono text-slate-600 bg-slate-50 px-2.5 py-1 rounded border border-slate-200">
