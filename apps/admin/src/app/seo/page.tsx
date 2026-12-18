@@ -6,6 +6,8 @@ import { StatusBadge } from "../../components/ui/StatusBadge";
 import {
   getAdminSEOOverview,
   getAdminGoogleSearchOverview,
+  getAdminGscIndexMonitoring,
+  getLatestImportedGscCoverageReport,
   SearchConsolePeriod,
 } from "../../lib/admin-data/index";
 
@@ -21,7 +23,11 @@ export default async function SEOPage({
       : "30d";
 
   const seo = getAdminSEOOverview();
-  const gsc = await getAdminGoogleSearchOverview(period);
+  const [gsc, indexMonitoring] = await Promise.all([
+    getAdminGoogleSearchOverview(period),
+    getAdminGscIndexMonitoring(),
+  ]);
+  const importedCoverage = getLatestImportedGscCoverageReport();
 
   return (
     <AdminLayout>
@@ -80,8 +86,11 @@ export default async function SEOPage({
         <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-sm font-bold text-slate-900">Google Organic Search Performance</h2>
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-semibold">
+                  API-Derived
+                </span>
                 <StatusBadge
                   status={
                     gsc.status === "CONNECTED"
@@ -96,14 +105,29 @@ export default async function SEOPage({
                       ? "Rate Limited"
                       : gsc.status === "QUERY_ERROR"
                       ? "Query Error"
+                      : gsc.status === "DEGRADED"
+                      ? "Warning"
                       : gsc.status === "UNAVAILABLE"
                       ? "Unavailable"
                       : "Not configured"
                   }
                 />
+                {gsc.freshness && (
+                  <span
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded border font-semibold ${
+                      gsc.freshness.freshnessStatus === "FRESH"
+                        ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                        : gsc.freshness.freshnessStatus === "STALE"
+                        ? "bg-rose-50 text-rose-800 border-rose-200"
+                        : "bg-amber-50 text-amber-800 border-amber-200"
+                    }`}
+                  >
+                    Freshness: {gsc.freshness.freshnessLabel}
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Official organic search traffic metrics via Google Search Console Search Analytics API (webmasters.readonly).
+                Official organic search traffic metrics via Google Search Console Search Analytics API (webmasters.readonly). Runs on-demand on admin load (15-min TTL cache).
               </p>
             </div>
 
@@ -342,16 +366,227 @@ export default async function SEOPage({
           </div>
         </div>
 
-        {/* Google Search Console — Page Indexing & Coverage (Snapshot) */}
+        {/* Section: Automated URL-Level Index Monitoring (URL Inspection & Sitemaps API) */}
         <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-slate-900">Google Search Console — Page Indexing & Coverage</h2>
-                <StatusBadge status="In Progress" />
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm font-bold text-slate-900">URL-Level Index Monitoring (Priority Calculators)</h2>
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-semibold">
+                  API-Derived
+                </span>
+                <StatusBadge
+                  status={
+                    indexMonitoring.status === "CONNECTED"
+                      ? "Connected"
+                      : indexMonitoring.status === "DEGRADED"
+                      ? "Warning"
+                      : indexMonitoring.status === "RATE_LIMITED"
+                      ? "Rate Limited"
+                      : indexMonitoring.status === "AUTH_ERROR"
+                      ? "Auth Error"
+                      : indexMonitoring.status === "PERMISSION_DENIED"
+                      ? "Access Denied"
+                      : indexMonitoring.status === "UNAVAILABLE"
+                      ? "Unavailable"
+                      : "Not configured"
+                  }
+                />
+                <span
+                  className={`text-[10px] font-mono px-2 py-0.5 rounded border font-semibold ${
+                    indexMonitoring.freshness.freshnessStatus === "FRESH"
+                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                      : indexMonitoring.freshness.freshnessStatus === "STALE" || indexMonitoring.freshness.freshnessStatus === "UNAVAILABLE"
+                      ? "bg-rose-50 text-rose-800 border-rose-200"
+                      : "bg-amber-50 text-amber-800 border-amber-200"
+                  }`}
+                >
+                  {indexMonitoring.freshness.freshnessLabel}
+                </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Official Google Search Console indexing report snapshot (Dataset: {seo.gscIndexingSnapshot.datasetDate} • Validation Initiated: {seo.gscIndexingSnapshot.validation.startedDate}).
+                On-demand per-URL inspection via Google Search Console URL Inspection API and Sitemaps API (webmasters.readonly, 60-min TTL cache, capped at 10 URLs/run; not scheduled via cron).
+              </p>
+            </div>
+            <div className="text-xs font-mono text-slate-600 bg-slate-50 px-2.5 py-1 rounded border border-slate-200">
+              Last Sync: <span className="font-semibold text-slate-900">{indexMonitoring.lastUpdated}</span>
+            </div>
+          </div>
+
+          {!indexMonitoring.isConnected && indexMonitoring.inspections.length === 0 ? (
+            <div className="p-3.5 rounded bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+              <div className="font-semibold text-slate-900">{indexMonitoring.statusLabel}</div>
+              <p className="text-[11px] text-slate-600 leading-relaxed">
+                {indexMonitoring.errorMessage || "URL Inspection API requires an authorised Google Service Account with Read permission on the Search Console property. Live indexing results are never fabricated."}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {indexMonitoring.status === "DEGRADED" && indexMonitoring.errorMessage && (
+                <div className="p-3 rounded bg-amber-50 border border-amber-200 text-xs text-amber-950">
+                  <span className="font-bold">{indexMonitoring.statusLabel}:</span> {indexMonitoring.errorMessage}
+                </div>
+              )}
+              {indexMonitoring.sitemaps.length > 0 && (
+                <div className="border border-slate-200 rounded overflow-hidden">
+                  <div className="bg-slate-50 px-3.5 py-2 border-b border-slate-200 text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center justify-between">
+                    <span>Submitted Sitemaps (Sitemaps API)</span>
+                    <span className="text-[10px] font-normal normal-case text-slate-500">
+                      Note: Google deprecated Sitemaps API contents[].indexed; use URL Inspection below for index status.
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+                      <thead className="bg-slate-50/50 text-slate-600 font-semibold text-[11px]">
+                        <tr>
+                          <th scope="col" className="px-3 py-2">Sitemap URL</th>
+                          <th scope="col" className="px-3 py-2 text-right">Submitted URLs</th>
+                          <th scope="col" className="px-3 py-2">Last Downloaded</th>
+                          <th scope="col" className="px-3 py-2 text-right">Errors / Warnings</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 bg-white">
+                        {indexMonitoring.sitemaps.map((sm) => (
+                          <tr key={sm.path}>
+                            <td className="px-3 py-2 font-mono text-slate-900">{sm.path}</td>
+                            <td className="px-3 py-2 text-right font-mono">{sm.submittedUrls ?? "—"}</td>
+                            <td className="px-3 py-2 font-mono text-slate-600">{sm.lastDownloaded || "Pending"}</td>
+                            <td className="px-3 py-2 text-right font-mono">{sm.errors} / {sm.warnings}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              <div className="border border-slate-200 rounded overflow-hidden">
+                <div className="bg-slate-50 px-3.5 py-2 border-b border-slate-200 text-xs font-bold text-slate-800 uppercase tracking-wider">
+                  Priority URL Inspection Results
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+                    <thead className="bg-slate-50/50 text-slate-600 font-semibold text-[11px]">
+                      <tr>
+                        <th scope="col" className="px-3 py-2">Page</th>
+                        <th scope="col" className="px-3 py-2">Verdict</th>
+                        <th scope="col" className="px-3 py-2">Coverage State</th>
+                        <th scope="col" className="px-3 py-2">Last Crawl</th>
+                        <th scope="col" className="px-3 py-2">Google Canonical</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 bg-white">
+                      {indexMonitoring.inspections.map((item) => (
+                        <tr key={item.url} className="hover:bg-slate-50">
+                          <td className="px-3 py-2">
+                            <div className="font-semibold text-slate-900">{item.label}</div>
+                            <div className="font-mono text-[11px] text-slate-500">{item.path}</div>
+                          </td>
+                          <td className="px-3 py-2 font-mono font-semibold">{item.verdict}</td>
+                          <td className="px-3 py-2 text-slate-700">{item.coverageState}</td>
+                          <td className="px-3 py-2 font-mono text-slate-500">{item.lastCrawlTime || "Never"}</td>
+                          <td className="px-3 py-2 font-mono text-[11px] text-slate-600 truncate max-w-[200px]" title={item.googleCanonical || ""}>
+                            {item.googleCanonical || "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Google Search Console — Imported Coverage Report (Separated from API) */}
+        <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm font-bold text-slate-900">Google Search Console — Current Imported Coverage Report</h2>
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 font-semibold">
+                  Imported Coverage Report (Non-API)
+                </span>
+                <span
+                  className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border font-semibold ${
+                    importedCoverage.freshness.isStale
+                      ? "bg-rose-50 text-rose-800 border-rose-200"
+                      : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                  }`}
+                >
+                  Dataset: {importedCoverage.datasetDate} ({importedCoverage.freshness.freshnessLabel})
+                </span>
+                {importedCoverage.isIndexationStalled && (
+                  <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 font-semibold">
+                    STALLED INDEXATION ({importedCoverage.stalledDays}d since {importedCoverage.indexedStuckSince})
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Current exported GSC coverage report (Dataset: {importedCoverage.datasetDate} • Captured: {importedCoverage.capturedDate} • Indexed count unchanged at {importedCoverage.indexedCount} since {importedCoverage.indexedStuckSince}).
+              </p>
+            </div>
+            <div className="text-xs font-mono text-slate-600 bg-slate-50 px-2.5 py-1 rounded border border-slate-200">
+              Source: <span className="font-semibold text-slate-900">{importedCoverage.source}</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <MetricCard
+              label="Known URLs"
+              value={importedCoverage.knownUrls.toLocaleString()}
+              subtext="Total URLs in GSC report"
+              source="Imported GSC Report"
+            />
+            <MetricCard
+              label="Indexed Pages"
+              value={importedCoverage.indexedCount.toLocaleString()}
+              subtext={`Stuck since ${importedCoverage.indexedStuckSince}`}
+              statusBadge="Warning"
+              source="Imported GSC Report"
+            />
+            <MetricCard
+              label="Discovered – Not Indexed"
+              value={importedCoverage.discoveredNotIndexedCount.toLocaleString()}
+              subtext="Awaiting crawl / quality gate"
+              source="Imported GSC Report"
+            />
+            <MetricCard
+              label="Crawled – Not Indexed"
+              value={importedCoverage.crawledNotIndexedCount.toLocaleString()}
+              subtext="Crawled, excluded from index"
+              source="Imported GSC Report"
+            />
+            <MetricCard
+              label="Alternate Canonical"
+              value={importedCoverage.alternateCanonicalCount.toLocaleString()}
+              subtext="Non-canonical URL variants"
+              source="Imported GSC Report"
+            />
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-amber-50/80 px-3.5 py-2.5 rounded border border-amber-200 text-xs text-amber-950">
+            <div>
+              <span className="font-bold">Imported Performance Export:</span>{" "}
+              {importedCoverage.searchPerformanceSummary.impressions.toLocaleString()} impressions,{" "}
+              {importedCoverage.searchPerformanceSummary.clicks.toLocaleString()} clicks (CTR{" "}
+              {importedCoverage.searchPerformanceSummary.ctr}). {importedCoverage.searchPerformanceSummary.note}
+            </div>
+          </div>
+        </div>
+
+        {/* Historical Baseline Snapshot (28 August 2026 — Archived for Comparison Only) */}
+        <div className="bg-slate-50/70 rounded-lg border border-slate-200 shadow-xs p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm font-bold text-slate-800">Historical Baseline Snapshot (28 August 2026 — Archived)</h2>
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">
+                  Archived Baseline (Superseded by {importedCoverage.datasetDate})
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Historical August 2026 baseline retained for trend comparison only (27 indexed → {importedCoverage.indexedCount} indexed in {importedCoverage.datasetDate} report).
               </p>
             </div>
             <div className="text-xs font-mono text-slate-600 bg-slate-50 px-2.5 py-1 rounded border border-slate-200">

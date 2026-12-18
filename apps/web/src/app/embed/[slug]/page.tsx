@@ -26,17 +26,12 @@ export async function generateMetadata(
     };
   }
 
-  const path = calculatorPath(calc.slug);
-
   return {
     title: `${calc.name} | ${SITE_NAME}`,
     description: `Embeddable calculation tool for ${calc.name}.`,
     robots: {
       index: false,
       follow: false,
-    },
-    alternates: {
-      canonical: path,
     },
   };
 }

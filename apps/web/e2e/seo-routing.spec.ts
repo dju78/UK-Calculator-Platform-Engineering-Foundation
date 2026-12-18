@@ -157,6 +157,29 @@ test.describe('Deep links', () => {
     expect((await request.get('/category/not-a-real-category')).status()).toBe(404);
   });
 
+  test('internal-id calculator routes and kebab category aliases 308 redirect to canonical URLs', async ({ request }) => {
+    const locations = (res: { headersArray(): Array<{ name: string; value: string }> }) =>
+      res.headersArray().filter((h) => h.name.toLowerCase() === 'location').map((h) => h.value);
+
+    for (const path of ['/calculators/FIN-002', '/calculators/fin-002']) {
+      const calcRedirect = await request.get(path, { maxRedirects: 0 });
+      expect(calcRedirect.status(), path).toBe(308);
+      expect(locations(calcRedirect), `${path} must send exactly one Location header`).toEqual(['/calculators/personal-loan-calculator']);
+    }
+
+    const catRedirect = await request.get('/category/finance-and-debt', { maxRedirects: 0 });
+    expect(catRedirect.status()).toBe(308);
+    expect(locations(catRedirect), 'category alias must send exactly one Location header').toEqual(['/category/finance%20%26%20debt']);
+
+    const followed = await request.get('/calculators/FIN-002');
+    expect(followed.status()).toBe(200);
+    expect(new URL(followed.url()).pathname).toBe('/calculators/personal-loan-calculator');
+
+    const embedHtml = await (await request.get('/embed/loan-calculator')).text();
+    expect(embedHtml).toContain('noindex');
+    expect(embedHtml).not.toMatch(/<link[^>]+rel="canonical"/i);
+  });
+
   test('security headers are present on a deep link', async ({ request }) => {
     const res = await request.get('/calculators/loan-calculator');
     const headers = res.headers();
@@ -180,5 +203,51 @@ test.describe('Disclaimers', () => {
     const disclaimer = page.getByRole('note');
     await expect(disclaimer).toContainText(/not tax advice/i);
     await expect(disclaimer).toContainText('2026/27');
+  });
+});
+
+test.describe('Priority calculators (technical SEO audit, December 2026)', () => {
+  const priority = [
+    { slug: 'personal-loan-calculator', heading: 'How UK personal loan repayments are calculated', marker: '£202.29' },
+    { slug: 'pcp-finance-calculator', heading: 'How PCP car finance and balloon payments work', marker: '£380.33' },
+    { slug: 'fuel-cost-calculator', heading: 'What a journey costs in fuel', marker: '4.54609' },
+    { slug: 'retirement-income-calculator', heading: 'What a pension pot pays you after tax', marker: '£268,275' },
+  ];
+
+  test('are indexable, self-canonical, in the sitemap and server-render their guide', async ({ request }) => {
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    for (const p of priority) {
+      const res = await request.get(`/calculators/${p.slug}`, { maxRedirects: 0 });
+      expect(res.status(), p.slug).toBe(200);
+      const html = await res.text();
+      expect(html, `${p.slug} must not be noindex`).not.toMatch(/<meta name="robots" content="[^"]*noindex/i);
+      expect(res.headers()['x-robots-tag'] ?? '', p.slug).not.toContain('noindex');
+      const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)?.[1] ?? '';
+      expect(new URL(canonical).pathname, `${p.slug} canonical`).toBe(`/calculators/${p.slug}`);
+      expect(sitemap, `${p.slug} in sitemap`).toContain(`/calculators/${p.slug}</loc>`);
+      expect(html, `${p.slug} guide heading in SSR HTML`).toContain(p.heading);
+      expect(html, `${p.slug} worked example in SSR HTML`).toContain(p.marker);
+      expect((html.match(/<h1[\s>]/g) ?? []).length, `${p.slug} single h1`).toBe(1);
+    }
+  });
+
+  test('fallback guides no longer carry unverified legal claims', async ({ request }) => {
+    for (const slug of ['personal-loan-calculator', 'pcp-finance-calculator']) {
+      const html = await (await request.get(`/calculators/${slug}`)).text();
+      expect(html).not.toContain('CONC 3.5.7R');
+      expect(html).not.toContain('58 days');
+      expect(html).not.toContain('Total Amount Payable');
+      expect(html).toContain('legislation.gov.uk');
+    }
+  });
+
+  test('priority pages have no serious or critical axe violations', async ({ page }) => {
+    const { default: AxeBuilder } = await import('@axe-core/playwright');
+    for (const p of priority) {
+      await page.goto(`/calculators/${p.slug}`);
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+      const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(serious.map((v) => `${v.id}: ${v.nodes.length}`), p.slug).toEqual([]);
+    }
   });
 });

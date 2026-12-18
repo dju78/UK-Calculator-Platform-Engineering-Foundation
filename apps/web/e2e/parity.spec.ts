@@ -30,6 +30,18 @@ const FIXTURE_EXTRA_INPUTS: Record<string, Record<string, string>> = {
   'TAX-003': { pension_arrangement: 'salary_sacrifice' }
 };
 
+/**
+ * The instant every benchmark is evaluated at. The reference runner
+ * (scripts/benchmark-runner.ts) and the unit tests pass this as the engine's
+ * `now`; the browser runs the engine client side with no `now`, so it falls
+ * back to the real clock. Pinning the page clock to the same instant keeps the
+ * two in step. Without it, date-relative fixtures drift out of range as the
+ * calendar moves on: HLT-019/HLT-020 reject a last period more than 320 days
+ * before "today", so their January 2026 and December 2025 scenarios began
+ * failing once the wall clock passed that window.
+ */
+const BENCHMARK_NOW = new Date('2026-08-22T08:00:00Z');
+
 function fieldFor(calcId: string, name: string): FieldDef | undefined {
   return (mappings[calcId] ?? []).find(f => f.name === name);
 }
@@ -39,6 +51,7 @@ test.describe('Calculator UI Parity', () => {
     test.describe(calcId, () => {
       for (const [, fixture] of (fixtures as any).entries()) {
         test(`Scenario: ${fixture.scenario}`, async ({ page }) => {
+          await page.clock.setFixedTime(BENCHMARK_NOW);
           await page.goto(`/calculators/${calcId.toLowerCase()}`);
           
           const aliases = FIXTURE_INPUT_ALIASES[calcId] ?? {};

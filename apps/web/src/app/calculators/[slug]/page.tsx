@@ -1,9 +1,10 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { liveCalculators, getLiveCalculator } from "@/lib/calculators";
 import { Badge } from "@/components/ui/Badge";
 import { getCalculatorComponent } from "@/components/calculators/registry";
 import { DisclaimerBanner } from "@/components/layout/DisclaimerBanner";
 import { CalculatorGuideSection } from "@/components/calculators/CalculatorGuide";
+import { CalculatorFallbackGuide } from "@/components/calculators/CalculatorFallbackGuide";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { RelatedCalculators } from "@/components/calculators/RelatedCalculators";
 import { CalculatorPageUtility } from "@/components/calculators/CalculatorPageUtility";
@@ -69,6 +70,12 @@ export default async function CalculatorPage(props: { params: Promise<{ slug: st
   
   if (!calc) {
     notFound();
+  }
+
+  // Redirect internal ID or mixed-case routes (e.g. /calculators/fin-001) to the
+  // canonical slug URL so search engines do not index alternate canonical URLs.
+  if (params.slug !== calc.slug) {
+    permanentRedirect(calculatorPath(calc.slug));
   }
 
   const UiComponent = getCalculatorComponent(calc.id);
@@ -157,9 +164,13 @@ export default async function CalculatorPage(props: { params: Promise<{ slug: st
           )}
         </div>
         <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-950">{calc.name}</h1>
-        {guide?.summary && (
+        {guide?.summary ? (
           <p className="text-slate-600 max-w-3xl text-base md:text-lg leading-relaxed mt-0.5">
             {guide.summary}
+          </p>
+        ) : (
+          <p className="text-slate-600 max-w-3xl text-base md:text-lg leading-relaxed mt-0.5">
+            {seo.description}
           </p>
         )}
       </div>
@@ -191,7 +202,11 @@ export default async function CalculatorPage(props: { params: Promise<{ slug: st
       />
 
       {/* Comprehensive Editorial & Methodology Guide */}
-      <CalculatorGuideSection calculatorId={calc.id} />
+      {guide ? (
+        <CalculatorGuideSection calculatorId={calc.id} />
+      ) : (
+        <CalculatorFallbackGuide calc={calc} />
+      )}
 
       <AdSlot
         slotId="calculator-bottom"

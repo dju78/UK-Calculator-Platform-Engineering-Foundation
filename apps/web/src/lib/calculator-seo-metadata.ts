@@ -127,11 +127,32 @@ export const PRIORITY_SEO_METADATA: Record<string, PrioritySEOMetadata> = {
     searchIntent: "Calculate the required FIRE portfolio target and years to financial independence based on annual expenses.",
   },
   "AUT-006": {
-    title: `UK Fuel Cost Calculator | Journey Petrol, Diesel & Mileage Expense | ${SITE_NAME}`,
+    title: `UK Fuel Cost Calculator | Trip & MPG | ${SITE_NAME}`,
     description: "Calculate the total fuel cost and cost per person for any UK car journey based on distance, mpg economy, and current petrol or diesel prices.",
     primaryKeyword: "fuel cost calculator uk",
     secondaryKeywords: ["petrol cost calculator", "diesel journey cost", "mileage cost per mile uk"],
     searchIntent: "Calculate total journey fuel costs and per-passenger split based on distance, fuel economy, and price per litre.",
+  },
+  "FIN-002": {
+    title: `Personal Loan Calculator UK | Repayments | ${SITE_NAME}`,
+    description: "Calculate monthly repayments, total interest payable, and total cost for a UK personal loan. Compare loan amounts, terms, and representative APRs instantly.",
+    primaryKeyword: "personal loan calculator uk",
+    secondaryKeywords: ["uk loan repayment calculator", "unsecured loan calculator", "monthly loan payment uk"],
+    searchIntent: "Estimate monthly repayments and total borrowing cost for a UK unsecured personal loan across terms and APRs.",
+  },
+  "AUT-003": {
+    title: `PCP Finance Calculator UK | Monthly & Balloon | ${SITE_NAME}`,
+    description: "Work out monthly PCP car finance payments, optional final balloon payment, total interest, and excess mileage charges for UK vehicle deals.",
+    primaryKeyword: "pcp finance calculator uk",
+    secondaryKeywords: ["personal contract purchase calculator", "pcp car finance uk", "balloon payment calculator"],
+    searchIntent: "Calculate monthly PCP payments, guaranteed future value (GFV) balloon payment, and total finance cost for a UK car.",
+  },
+  "PEN-007": {
+    title: `Retirement Income Calculator UK | 2026/27 Tax | ${SITE_NAME}`,
+    description: "Estimate net annual and monthly retirement income for 2026/27 after taking your 25% tax-free lump sum, State Pension, and UK Income Tax.",
+    primaryKeyword: "retirement income calculator uk",
+    secondaryKeywords: ["pension drawdown income calculator", "net retirement income uk", "state pension tax calculator"],
+    searchIntent: "Calculate post-tax annual and monthly retirement income combining pension drawdown, State Pension, and 2026/27 UK tax bands.",
   },
 };
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { liveCalculators, liveCalculatorsInCategory } from "@/lib/calculators";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -77,6 +77,9 @@ export default async function CategoryPage(props: { params: Promise<{ category: 
   }
 
   const categoryLabel = calculators[0].category;
+  if (decodedCategory !== categoryLabel.toLowerCase()) {
+    permanentRedirect(categoryPath(categoryLabel));
+  }
   const details = getCategoryDetails(categoryLabel);
 
   // Group calculators by subcategory for better information architecture

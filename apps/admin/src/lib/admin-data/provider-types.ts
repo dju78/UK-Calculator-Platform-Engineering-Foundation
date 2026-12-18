@@ -8,6 +8,7 @@ export type ExternalProviderStatus =
   | "RATE_LIMITED"
   | "QUERY_ERROR"
   | "ZERO_DATA"
+  | "DEGRADED"
   | "ERROR";
 
 export interface ExternalProviderInfo {
