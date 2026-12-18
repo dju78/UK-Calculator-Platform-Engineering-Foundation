@@ -1,5 +1,5 @@
 import { createSign } from "node:crypto";
-import type { ExternalProviderStatus } from "./provider-types";
+import type { ExternalProviderStatus } from "./provider-types.js";
 
 export type SearchConsolePeriod = "24h" | "7d" | "30d";
 
@@ -40,6 +40,139 @@ export interface QueryPagePairMetric {
   position: number;
 }
 
+export interface DataFreshnessInfo {
+  sourceType: "GSC_API_SEARCH_ANALYTICS" | "GSC_API_URL_INSPECTION" | "GSC_API_SITEMAPS" | "IMPORTED_COVERAGE_REPORT";
+  sourceLabel: string;
+  observedAt: string | null;
+  ageDays: number | null;
+  isStale: boolean;
+  freshnessStatus: "FRESH" | "AGING" | "STALE" | "UNAVAILABLE";
+  freshnessLabel: string;
+}
+
+export interface UrlInspectionMetric {
+  url: string;
+  path: string;
+  label: string;
+  verdict: string;
+  coverageState: string;
+  indexingState: string;
+  lastCrawlTime: string | null;
+  googleCanonical: string | null;
+  userCanonical: string | null;
+  pageFetchState: string;
+  robotsTxtState: string;
+  crawledAs: string | null;
+  inspectedAt: string;
+  error?: string;
+}
+
+export interface GscSitemapMetric {
+  path: string;
+  lastSubmitted: string | null;
+  lastDownloaded: string | null;
+  isPending: boolean;
+  warnings: number;
+  errors: number;
+  submittedUrls: number | null;
+  indexedUrls: number | null;
+}
+
+export interface AdminGscIndexMonitoring {
+  provider: "Google Search Console URL Inspection API";
+  propertyUrl: string;
+  status: ExternalProviderStatus;
+  statusLabel: string;
+  isConfigured: boolean;
+  isConnected: boolean;
+  errorCode: string | null;
+  errorMessage: string | null;
+  inspections: UrlInspectionMetric[];
+  sitemaps: GscSitemapMetric[];
+  freshness: DataFreshnessInfo;
+  lastUpdated: string;
+}
+
+export const PRIORITY_INSPECTION_URLS: Array<{ path: string; label: string }> = [
+  { path: "/", label: "Homepage" },
+  { path: "/calculators/personal-loan-calculator", label: "Personal Loan Calculator" },
+  { path: "/calculators/pcp-finance-calculator", label: "PCP Finance Calculator" },
+  { path: "/calculators/fuel-cost-calculator", label: "Fuel Cost Calculator" },
+  { path: "/calculators/retirement-income-calculator", label: "Retirement Income Calculator" },
+  { path: "/calculators/uk-income-tax-calculator", label: "UK Income Tax Calculator" },
+  { path: "/calculators/uk-mortgage-calculator", label: "UK Mortgage Calculator" },
+  { path: "/calculators/stamp-duty-calculator", label: "Stamp Duty Calculator" },
+];
+
+export function evaluateDataFreshness(
+  observedAt: string | null | undefined,
+  sourceType: DataFreshnessInfo["sourceType"],
+  staleAfterDays: number = 7,
+  now: Date = new Date()
+): DataFreshnessInfo {
+  const sourceLabel =
+    sourceType === "GSC_API_SEARCH_ANALYTICS"
+      ? "GSC Search Analytics API"
+      : sourceType === "GSC_API_URL_INSPECTION"
+      ? "GSC URL Inspection API"
+      : sourceType === "GSC_API_SITEMAPS"
+      ? "GSC Sitemaps API"
+      : "Imported GSC Coverage Report";
+
+  if (!observedAt || observedAt === "Not available") {
+    return {
+      sourceType,
+      sourceLabel,
+      observedAt: null,
+      ageDays: null,
+      isStale: true,
+      freshnessStatus: "UNAVAILABLE",
+      freshnessLabel: "No live timestamp available",
+    };
+  }
+
+  const parsed = new Date(observedAt);
+  if (Number.isNaN(parsed.getTime())) {
+    return {
+      sourceType,
+      sourceLabel,
+      observedAt,
+      ageDays: null,
+      isStale: true,
+      freshnessStatus: "UNAVAILABLE",
+      freshnessLabel: "Unparseable timestamp",
+    };
+  }
+
+  const ageMs = Math.max(0, now.getTime() - parsed.getTime());
+  const ageDays = Math.floor(ageMs / (1000 * 60 * 60 * 24));
+  const isStale = ageDays > staleAfterDays;
+  const agingThreshold = Math.max(1, Math.floor(staleAfterDays / 2));
+
+  const freshnessStatus: DataFreshnessInfo["freshnessStatus"] = isStale
+    ? "STALE"
+    : ageDays > agingThreshold
+    ? "AGING"
+    : "FRESH";
+
+  const freshnessLabel =
+    ageDays === 0
+      ? "Fresh (today)"
+      : ageDays === 1
+      ? "1 day old"
+      : `${ageDays} days old${isStale ? " — Stale" : ""}`;
+
+  return {
+    sourceType,
+    sourceLabel,
+    observedAt: parsed.toISOString(),
+    ageDays,
+    isStale,
+    freshnessStatus,
+    freshnessLabel,
+  };
+}
+
 export interface SearchAnalyticsQueryOptions {
   dimensions?: ("query" | "page" | "country" | "device" | "date")[];
   startDate?: string;
@@ -78,6 +211,7 @@ export interface AdminGoogleSearchOverview {
   };
   lastPeriod: string;
   lastUpdated: string;
+  freshness?: DataFreshnessInfo;
   notes: string;
 }
 
@@ -251,8 +385,8 @@ export async function queryGoogleSearchAnalytics(
         },
         body: JSON.stringify(body),
         signal: controller.signal,
-        next: { revalidate: 300 },
-      }
+        ...({ next: { revalidate: 300 } } as Record<string, unknown>),
+      } as RequestInit
     );
 
     clearTimeout(timeoutId);
@@ -374,8 +508,8 @@ export async function queryGoogleSearchAnalyticsAdvanced(
         },
         body: JSON.stringify(body),
         signal: controller.signal,
-        next: { revalidate: 300 },
-      }
+        ...({ next: { revalidate: 300 } } as Record<string, unknown>),
+      } as RequestInit
     );
 
     clearTimeout(timeoutId);
@@ -545,6 +679,7 @@ export function mapGoogleSearchAnalyticsResponse(
     dateRange,
     lastPeriod: dateRange.label,
     lastUpdated: new Date().toISOString(),
+    freshness: evaluateDataFreshness(dateRange.endDate, "GSC_API_SEARCH_ANALYTICS", 5),
     notes:
       "Official organic Google Search performance metrics from Google Search Console API (webmasters.readonly).",
   };
@@ -619,6 +754,7 @@ export function buildEmptyGoogleSearchOverview(
     dateRange,
     lastPeriod: dateRange.label,
     lastUpdated: "Not available",
+    freshness: evaluateDataFreshness(null, "GSC_API_SEARCH_ANALYTICS", 5),
     notes: config.isConfigured
       ? "Google Search Console service account configured. Read-only search performance metrics will sync automatically."
       : "Google Search Console is not connected. To connect, provision GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_SERVICE_ACCOUNT_KEY.",
@@ -754,7 +890,261 @@ export function getSafeGoogleSearchStatus(overview: AdminGoogleSearchOverview) {
     dateRange: overview.dateRange,
     lastPeriod: overview.lastPeriod,
     lastUpdated: overview.lastUpdated,
+    freshness: overview.freshness || evaluateDataFreshness(overview.isConnected ? overview.dateRange.endDate : null, "GSC_API_SEARCH_ANALYTICS", 5),
     notes: overview.notes,
+  };
+}
+
+export async function inspectGoogleSearchUrl(
+  accessToken: string,
+  inspectionUrl: string,
+  siteUrl: string,
+  label: string = inspectionUrl
+): Promise<UrlInspectionMetric> {
+  const normalizedBase = siteUrl.replace(/\/$/, "");
+  const fullUrl = inspectionUrl.startsWith("http")
+    ? inspectionUrl
+    : `${normalizedBase}${inspectionUrl.startsWith("/") ? inspectionUrl : `/${inspectionUrl}`}`;
+  const path = fullUrl.startsWith(normalizedBase)
+    ? fullUrl.slice(normalizedBase.length) || "/"
+    : inspectionUrl;
+  const inspectedAt = new Date().toISOString();
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+    const res = await fetch(
+      "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+          "User-Agent": "UKCalc-Admin-Console/0.2.0",
+        },
+        body: JSON.stringify({
+          inspectionUrl: fullUrl,
+          siteUrl,
+          languageCode: "en-GB",
+        }),
+        signal: controller.signal,
+        ...({ next: { revalidate: 3600 } } as Record<string, unknown>),
+      } as RequestInit
+    );
+
+    clearTimeout(timeoutId);
+
+    if (!res.ok) {
+      const errorJson = await res.json().catch(() => ({}));
+      const msg = errorJson.error?.message || `HTTP ${res.status}`;
+      return {
+        url: fullUrl,
+        path,
+        label,
+        verdict: "ERROR",
+        coverageState: `API Error (${res.status})`,
+        indexingState: "UNKNOWN",
+        lastCrawlTime: null,
+        googleCanonical: null,
+        userCanonical: null,
+        pageFetchState: "UNKNOWN",
+        robotsTxtState: "UNKNOWN",
+        crawledAs: null,
+        inspectedAt,
+        error: msg,
+      };
+    }
+
+    const data = await res.json();
+    const idx = data?.inspectionResult?.indexStatusResult || {};
+
+    return {
+      url: fullUrl,
+      path,
+      label,
+      verdict: idx.verdict || "VERDICT_UNSPECIFIED",
+      coverageState: idx.coverageState || "Unknown",
+      indexingState: idx.indexingState || "INDEXING_STATE_UNSPECIFIED",
+      lastCrawlTime: idx.lastCrawlTime || null,
+      googleCanonical: idx.googleCanonical || null,
+      userCanonical: idx.userCanonical || null,
+      pageFetchState: idx.pageFetchState || "PAGE_FETCH_STATE_UNSPECIFIED",
+      robotsTxtState: idx.robotsTxtState || "ROBOTS_TXT_STATE_UNSPECIFIED",
+      crawledAs: idx.crawledAs || null,
+      inspectedAt,
+    };
+  } catch (err: any) {
+    return {
+      url: fullUrl,
+      path,
+      label,
+      verdict: "ERROR",
+      coverageState: err.name === "AbortError" ? "Timed out" : "Network error",
+      indexingState: "UNKNOWN",
+      lastCrawlTime: null,
+      googleCanonical: null,
+      userCanonical: null,
+      pageFetchState: "UNKNOWN",
+      robotsTxtState: "UNKNOWN",
+      crawledAs: null,
+      inspectedAt,
+      error: err.message || "Network error",
+    };
+  }
+}
+
+export async function fetchGoogleSearchSitemaps(
+  accessToken: string,
+  siteUrl: string
+): Promise<{ sitemaps: GscSitemapMetric[]; error?: string; statusCode?: number }> {
+  try {
+    const encodedSiteUrl = encodeURIComponent(siteUrl);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+    const res = await fetch(
+      `https://www.googleapis.com/webmasters/v3/sites/${encodedSiteUrl}/sitemaps`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "User-Agent": "UKCalc-Admin-Console/0.2.0",
+        },
+        signal: controller.signal,
+        ...({ next: { revalidate: 1800 } } as Record<string, unknown>),
+      } as RequestInit
+    );
+
+    clearTimeout(timeoutId);
+
+    if (!res.ok) {
+      const errorJson = await res.json().catch(() => ({}));
+      return {
+        sitemaps: [],
+        error: errorJson.error?.message || `HTTP ${res.status}`,
+        statusCode: res.status,
+      };
+    }
+
+    const data = await res.json();
+    const rawList: any[] = data?.sitemap || [];
+
+    const sitemaps: GscSitemapMetric[] = rawList.map((s) => {
+      const webContent = Array.isArray(s.contents)
+        ? s.contents.find((c: any) => c.type === "web") || s.contents[0]
+        : null;
+      return {
+        path: s.path || "",
+        lastSubmitted: s.lastSubmitted || null,
+        lastDownloaded: s.lastDownloaded || null,
+        isPending: Boolean(s.isPending),
+        warnings: Number(s.warnings || 0),
+        errors: Number(s.errors || 0),
+        submittedUrls: webContent?.submitted != null ? Number(webContent.submitted) : null,
+        indexedUrls: webContent?.indexed != null ? Number(webContent.indexed) : null,
+      };
+    });
+
+    return { sitemaps };
+  } catch (err: any) {
+    return {
+      sitemaps: [],
+      error: err.name === "AbortError" ? "Sitemaps API timed out" : err.message || "Network error",
+      statusCode: 504,
+    };
+  }
+}
+
+export async function getAdminGscIndexMonitoring(
+  targetPaths: Array<{ path: string; label: string }> = PRIORITY_INSPECTION_URLS,
+  siteUrlOverride?: string
+): Promise<AdminGscIndexMonitoring> {
+  const config = getGoogleSearchConsoleConfig();
+  const siteUrl = siteUrlOverride?.trim() || config.siteUrl || "https://ukcalc.jomovate.com/";
+
+  if (!config.clientEmail || !config.privateKey) {
+    return {
+      provider: "Google Search Console URL Inspection API",
+      propertyUrl: siteUrl,
+      status: "NOT_CONFIGURED",
+      statusLabel: "Google Search Console — Not Configured",
+      isConfigured: false,
+      isConnected: false,
+      errorCode: "NOT_CONFIGURED",
+      errorMessage:
+        "Google Search Console credentials (GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_SERVICE_ACCOUNT_KEY) are not provisioned.",
+      inspections: [],
+      sitemaps: [],
+      freshness: evaluateDataFreshness(null, "GSC_API_URL_INSPECTION", 1),
+      lastUpdated: "Not available",
+    };
+  }
+
+  const tokenResult = await fetchGoogleOAuthAccessToken(config.clientEmail, config.privateKey);
+  if ("error" in tokenResult) {
+    const isAuth = tokenResult.statusCode === 400 || tokenResult.statusCode === 401;
+    return {
+      provider: "Google Search Console URL Inspection API",
+      propertyUrl: siteUrl,
+      status: isAuth ? "AUTH_ERROR" : "UNAVAILABLE",
+      statusLabel: isAuth ? "Google Authentication Failed" : "OAuth Token Exchange Failed",
+      isConfigured: true,
+      isConnected: false,
+      errorCode: isAuth ? "AUTH_ERROR" : "NETWORK_ERROR",
+      errorMessage: tokenResult.error,
+      inspections: [],
+      sitemaps: [],
+      freshness: evaluateDataFreshness(null, "GSC_API_URL_INSPECTION", 1),
+      lastUpdated: "Not available",
+    };
+  }
+
+  const accessToken = tokenResult.accessToken;
+  const [sitemapsResult, inspections] = await Promise.all([
+    fetchGoogleSearchSitemaps(accessToken, siteUrl),
+    Promise.all(
+      targetPaths.map((item) =>
+        inspectGoogleSearchUrl(accessToken, item.path, siteUrl, item.label)
+      )
+    ),
+  ]);
+
+  const permissionDenied =
+    sitemapsResult.statusCode === 403 ||
+    inspections.some((i) => i.error?.includes("403") || i.error?.toLowerCase().includes("permission"));
+
+  if (permissionDenied) {
+    return {
+      provider: "Google Search Console URL Inspection API",
+      propertyUrl: siteUrl,
+      status: "PERMISSION_DENIED",
+      statusLabel: "Search Console Permission Denied",
+      isConfigured: true,
+      isConnected: false,
+      errorCode: "PERMISSION_DENIED",
+      errorMessage: `Service account (${config.clientEmail}) lacks Read permission on ${siteUrl} for URL Inspection / Sitemaps API.`,
+      inspections: [],
+      sitemaps: [],
+      freshness: evaluateDataFreshness(null, "GSC_API_URL_INSPECTION", 1),
+      lastUpdated: "Not available",
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  return {
+    provider: "Google Search Console URL Inspection API",
+    propertyUrl: siteUrl,
+    status: "CONNECTED",
+    statusLabel: "URL Inspection & Sitemaps API Connected",
+    isConfigured: true,
+    isConnected: true,
+    errorCode: null,
+    errorMessage: null,
+    inspections,
+    sitemaps: sitemapsResult.sitemaps,
+    freshness: evaluateDataFreshness(nowIso, "GSC_API_URL_INSPECTION", 1),
+    lastUpdated: nowIso,
   };
 }
 

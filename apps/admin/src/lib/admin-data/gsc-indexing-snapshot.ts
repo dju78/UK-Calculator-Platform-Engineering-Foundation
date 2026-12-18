@@ -1,3 +1,5 @@
+import { evaluateDataFreshness, type DataFreshnessInfo } from "./google-search-console";
+
 /**
  * Google Search Console — Page Indexing & Coverage Snapshot Data Layer
  *
@@ -114,6 +116,67 @@ export const VERIFIED_GSC_INDEXING_SNAPSHOT: GscIndexingSnapshot = {
     ],
   },
 };
+
+export interface ImportedGscCoverageReport {
+  propertyUrl: string;
+  datasetDate: string;
+  indexedStuckSince: string;
+  capturedDate: string;
+  source: "Imported GSC Coverage Report";
+  sourceType: "IMPORTED_COVERAGE_REPORT";
+  isImportedSnapshot: true;
+  knownUrls: number;
+  indexedCount: number;
+  notIndexedCount: number;
+  discoveredNotIndexedCount: number;
+  crawledNotIndexedCount: number;
+  alternateCanonicalCount: number;
+  searchPerformanceSummary: {
+    impressions: number;
+    clicks: number;
+    ctr: string;
+    note: string;
+  };
+  freshness: DataFreshnessInfo;
+}
+
+/**
+ * Latest imported Google Search Console coverage report provided by site owner.
+ * Strictly separated from live Search Analytics / URL Inspection API metrics.
+ */
+export const LATEST_IMPORTED_GSC_COVERAGE_REPORT: Omit<ImportedGscCoverageReport, "freshness"> = {
+  propertyUrl: "https://ukcalc.jomovate.com/",
+  datasetDate: "2026-10-10",
+  indexedStuckSince: "2026-10-10",
+  capturedDate: "2026-12-18",
+  source: "Imported GSC Coverage Report",
+  sourceType: "IMPORTED_COVERAGE_REPORT",
+  isImportedSnapshot: true,
+  knownUrls: 294,
+  indexedCount: 59,
+  notIndexedCount: 235,
+  discoveredNotIndexedCount: 226,
+  crawledNotIndexedCount: 2,
+  alternateCanonicalCount: 7,
+  searchPerformanceSummary: {
+    impressions: 99548,
+    clicks: 6,
+    ctr: "0.006%",
+    note: "Observed from imported GSC Performance export; strictly separated from live Search Analytics API.",
+  },
+};
+
+export function getLatestImportedGscCoverageReport(now: Date = new Date()): ImportedGscCoverageReport {
+  return {
+    ...LATEST_IMPORTED_GSC_COVERAGE_REPORT,
+    freshness: evaluateDataFreshness(
+      LATEST_IMPORTED_GSC_COVERAGE_REPORT.datasetDate,
+      "IMPORTED_COVERAGE_REPORT",
+      14,
+      now
+    ),
+  };
+}
 
 /**
  * Returns the current Google Search Console indexing snapshot.

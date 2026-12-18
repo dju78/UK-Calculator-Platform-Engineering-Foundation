@@ -3,9 +3,12 @@ import { cookies } from "next/headers";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "../../../lib/auth";
 import {
   getAdminGoogleSearchOverview,
+  getAdminGscIndexMonitoring,
   getSafeGoogleSearchStatus,
+  PRIORITY_INSPECTION_URLS,
   SearchConsolePeriod,
 } from "../../../lib/admin-data/google-search-console";
+import { getLatestImportedGscCoverageReport } from "../../../lib/admin-data/gsc-indexing-snapshot";
 
 export async function GET(request: Request) {
   const cookieStore = await cookies();
@@ -26,12 +29,34 @@ export async function GET(request: Request) {
       ? periodParam
       : "30d";
 
+  const inspectParam = searchParams.get("inspect");
+  const targetUrlParam = searchParams.get("url")?.trim();
+
   const overview = await getAdminGoogleSearchOverview(period);
   const safeStatus = getSafeGoogleSearchStatus(overview);
+  const importedCoverageReport = getLatestImportedGscCoverageReport();
 
-  return NextResponse.json(safeStatus, {
-    headers: {
-      "Cache-Control": "private, no-store, max-age=0",
+  let indexMonitoring = null;
+  if (inspectParam === "1" || inspectParam === "true") {
+    const targets = targetUrlParam
+      ? [{ path: targetUrlParam, label: targetUrlParam }]
+      : PRIORITY_INSPECTION_URLS;
+    indexMonitoring = await getAdminGscIndexMonitoring(targets);
+  }
+
+  return NextResponse.json(
+    {
+      ...safeStatus,
+      apiDerived: {
+        searchAnalytics: safeStatus,
+        indexMonitoring,
+      },
+      importedCoverageReport,
     },
-  });
+    {
+      headers: {
+        "Cache-Control": "private, no-store, max-age=0",
+      },
+    }
+  );
 }
