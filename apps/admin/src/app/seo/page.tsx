@@ -40,9 +40,9 @@ export default async function SEOPage({
               IndexNow protocol integration, Google organic search performance, sitemap routing, and metadata coverage.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="text-xs font-mono text-slate-500">Target Host:</span>
-            <span className="text-xs font-mono font-bold text-slate-900 bg-white border border-slate-300 px-2 py-1 rounded">
+            <span className="text-xs font-mono font-bold text-slate-900 bg-white border border-slate-300 px-2 py-1 rounded max-w-full [overflow-wrap:anywhere]">
               {seo.canonicalDomain}
             </span>
           </div>
@@ -53,6 +53,7 @@ export default async function SEOPage({
           <MetricCard
             label="Canonical Host"
             value="ukcalc.jomovate.com"
+            longValue
             subtext="Single origin canonical URL derivation"
             source="site.ts"
           />
@@ -132,7 +133,7 @@ export default async function SEOPage({
             </div>
 
             {/* Time Period Filter Switcher */}
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <div className="flex flex-wrap items-center gap-1 self-start sm:self-auto sm:shrink-0 bg-slate-100 p-1 rounded-lg border border-slate-200">
               <Link
                 href="/seo?period=24h"
                 className={`px-2.5 py-1 text-xs font-medium rounded ${
@@ -167,13 +168,18 @@ export default async function SEOPage({
           </div>
 
           {/* Reporting Window & Latency Notice */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded border border-slate-200 text-xs">
-            <div className="flex items-center gap-1.5 font-mono text-slate-700">
-              <span className="font-semibold text-slate-900">Finalized Window:</span>
-              <span>{gsc.dateRange.startDate} to {gsc.dateRange.endDate}</span>
-              <span className="text-slate-400">• Property: {gsc.propertyUrl}</span>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded border border-slate-200 text-xs min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-slate-700 min-w-0">
+              <span className="font-semibold text-slate-900 whitespace-nowrap">Finalized Window:</span>
+              <span className="whitespace-nowrap">
+                <time dateTime={gsc.dateRange.startDate}>{gsc.dateRange.startDate}</time>
+                {" to "}
+                <time dateTime={gsc.dateRange.endDate}>{gsc.dateRange.endDate}</time>
+              </span>
+              <span className="text-slate-400 min-w-0 [overflow-wrap:anywhere]">• Property: {gsc.propertyUrl}</span>
+              <span className="text-slate-400 whitespace-nowrap">• Search type: {(gsc.reportingQuery?.searchType ?? "web") === "web" ? "Web" : gsc.reportingQuery?.searchType}</span>
             </div>
-            <div className="text-[11px] text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+            <div className="self-start lg:self-auto text-[11px] text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
               ⏱ 2-3 Day Search Console Reporting Latency
             </div>
           </div>
@@ -205,6 +211,10 @@ export default async function SEOPage({
               source="Google Search Console"
             />
           </div>
+
+          <p className="text-[11px] text-slate-500 leading-relaxed">
+            KPI totals come from a separate property-level Search Console request for the same window, property and search type. The tables below list the top {gsc.reportingQuery?.topRowsLimit ?? 10} queries and pages only and exclude anonymised queries, so their rows will not add up to the totals.
+          </p>
 
           {/* Status Diagnostic Callouts */}
           {gsc.status === "NOT_CONFIGURED" && (
@@ -261,7 +271,7 @@ export default async function SEOPage({
             </div>
           )}
 
-          {gsc.status === "CONNECTED" && gsc.topQueries.length === 0 && (
+          {gsc.status === "CONNECTED" && gsc.totalImpressions === 0 && gsc.totalClicks === 0 && (
             <div className="p-3 rounded bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
               <div className="font-semibold text-blue-950">
                 Connected Successfully (No Clicks or Impressions in Selected Period)

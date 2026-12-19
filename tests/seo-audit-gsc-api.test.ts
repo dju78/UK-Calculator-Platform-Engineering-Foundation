@@ -328,6 +328,10 @@ test("Technical SEO Audit & Authorised GSC API Integration Suite", async (t: any
         }
         if (url.includes("searchAnalytics/query")) {
           const body = JSON.parse(String(init?.body || "{}"));
+          if (!body.dimensions) {
+            // Property-level totals request (ungrouped) succeeds
+            return new Response(JSON.stringify({ rows: [{ clicks: 3, impressions: 900, ctr: 0.0033, position: 14.2 }] }), { status: 200 });
+          }
           if (body.dimensions?.[0] === "query") {
             return new Response(JSON.stringify({ rows: [{ keys: ["uk tax"], clicks: 1, impressions: 100, ctr: 0.01, position: 12 }] }), { status: 200 });
           }
@@ -350,6 +354,9 @@ test("Technical SEO Audit & Authorised GSC API Integration Suite", async (t: any
       assert.strictEqual(analytics.status, "DEGRADED");
       assert.strictEqual(analytics.isConnected, false);
       assert.strictEqual(analytics.freshness?.isStale, true);
+      // Verified property totals are kept; they are never replaced by summed query rows
+      assert.strictEqual(analytics.totalImpressions, 900);
+      assert.strictEqual(analytics.totalClicks, 3);
 
       const monitoring = await getAdminGscIndexMonitoring([
         { path: "/", label: "Home" },
