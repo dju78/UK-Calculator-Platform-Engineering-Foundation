@@ -267,6 +267,8 @@ export interface AdminGoogleSearchOverview {
   lastPeriod: string;
   lastUpdated: string;
   freshness?: DataFreshnessInfo;
+  /** How the figures were requested, so they can be reconciled with the Search Console UI. */
+  reportingQuery?: GscReportingQueryInfo;
   notes: string;
 }
 
@@ -415,24 +417,65 @@ export function calculateGscDateRange(period: SearchConsolePeriod = "30d"): {
   };
 }
 
-export async function queryGoogleSearchAnalytics(
+/**
+ * Search type used for every Search Analytics request that feeds the admin
+ * Search Performance panel. It is sent explicitly (rather than relying on the
+ * API default) so that KPI totals, top queries and top pages always describe
+ * the same slice of data as the Search Console Performance report filtered to
+ * "Search type: Web".
+ */
+export const GSC_SEARCH_TYPE = "web" as const;
+/** Finalised data only, matching the API default and the dashboard's latency note. */
+export const GSC_DATA_STATE = "final" as const;
+/** Number of rows shown in the Top Queries and Top Landing Pages tables. */
+export const GSC_TOP_ROWS_LIMIT = 10;
+
+/**
+ * Property-wide Search Analytics totals for one reporting window, taken from a
+ * single ungrouped request (no dimensions, aggregationType "byProperty").
+ * These are the only values that may be shown as property KPIs: summing
+ * top-N query or page rows under-reports impressions because Google omits
+ * anonymised queries and every row beyond the row limit.
+ */
+export interface GscPropertyTotals {
+  clicks: number;
+  impressions: number;
+  /** Click-through rate as a fraction (0..1), exactly as returned by Google. */
+  ctr: number;
+  /** Impression-weighted average position as returned by Google. */
+  position: number;
+}
+
+export interface GscReportingQueryInfo {
+  searchType: typeof GSC_SEARCH_TYPE;
+  dataState: typeof GSC_DATA_STATE;
+  totalsSource: "PROPERTY_AGGREGATE";
+  totalsAggregationType: "byProperty";
+  topRowsLimit: number;
+}
+
+export function getGscReportingQueryInfo(): GscReportingQueryInfo {
+  return {
+    searchType: GSC_SEARCH_TYPE,
+    dataState: GSC_DATA_STATE,
+    totalsSource: "PROPERTY_AGGREGATE",
+    totalsAggregationType: "byProperty",
+    topRowsLimit: GSC_TOP_ROWS_LIMIT,
+  };
+}
+
+type SearchAnalyticsPostResult = { data?: any; error?: string; statusCode?: number };
+
+async function postSearchAnalyticsQuery(
   accessToken: string,
   siteUrl: string,
-  startDate: string,
-  endDate: string,
-  dimension: "query" | "page"
-): Promise<{ rows?: any[]; error?: string; statusCode?: number }> {
+  body: Record<string, unknown>,
+  timeoutMs = 8000
+): Promise<SearchAnalyticsPostResult> {
   try {
     const encodedSiteUrl = encodeURIComponent(siteUrl);
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
-
-    const body = {
-      startDate,
-      endDate,
-      dimensions: [dimension],
-      rowLimit: 10,
-    };
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
     const res = await fetch(
       `https://www.googleapis.com/webmasters/v3/sites/${encodedSiteUrl}/searchAnalytics/query`,
@@ -466,13 +509,93 @@ export async function queryGoogleSearchAnalytics(
     if (!data || typeof data !== "object" || (data.rows !== undefined && !Array.isArray(data.rows))) {
       return { error: "Malformed Search Analytics API response structure", statusCode: 502 };
     }
-    return { rows: data.rows || [] };
+    return { data };
   } catch (err: any) {
     return {
       error: err.name === "AbortError" ? "GSC query timed out" : err.message || "Network error",
       statusCode: 504,
     };
   }
+}
+
+/**
+ * Top-N rows grouped by one dimension (query or page). Used ONLY for the
+ * Top Queries / Top Landing Pages tables, never for property totals.
+ */
+export async function queryGoogleSearchAnalytics(
+  accessToken: string,
+  siteUrl: string,
+  startDate: string,
+  endDate: string,
+  dimension: "query" | "page"
+): Promise<{ rows?: any[]; error?: string; statusCode?: number }> {
+  const result = await postSearchAnalyticsQuery(accessToken, siteUrl, {
+    startDate,
+    endDate,
+    type: GSC_SEARCH_TYPE,
+    dataState: GSC_DATA_STATE,
+    dimensions: [dimension],
+    rowLimit: GSC_TOP_ROWS_LIMIT,
+  });
+  if (result.error) return { error: result.error, statusCode: result.statusCode };
+  return { rows: result.data.rows || [] };
+}
+
+/**
+ * Property-level totals: one ungrouped Search Analytics request (no
+ * dimensions) for the same property, dates and search type as the top-N
+ * tables. Google returns a single row whose clicks, impressions, CTR and
+ * position match the Search Console Performance report totals.
+ *
+ * A response with no rows means Google recorded no data for the window and
+ * is reported as genuine zero totals. Any other unexpected shape is treated
+ * as malformed: totals are never estimated or derived from grouped rows.
+ */
+export async function queryGoogleSearchAnalyticsTotals(
+  accessToken: string,
+  siteUrl: string,
+  startDate: string,
+  endDate: string
+): Promise<{ totals?: GscPropertyTotals; error?: string; statusCode?: number }> {
+  const result = await postSearchAnalyticsQuery(accessToken, siteUrl, {
+    startDate,
+    endDate,
+    type: GSC_SEARCH_TYPE,
+    dataState: GSC_DATA_STATE,
+    aggregationType: "byProperty",
+  });
+  if (result.error) return { error: result.error, statusCode: result.statusCode };
+
+  const rows: any[] = result.data.rows || [];
+  if (rows.length === 0) {
+    return { totals: { clicks: 0, impressions: 0, ctr: 0, position: 0 } };
+  }
+
+  const row = rows[0];
+  const isNum = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+  const hasKeys = Array.isArray(row?.keys) && row.keys.length > 0;
+  if (
+    rows.length !== 1 ||
+    hasKeys ||
+    !isNum(row.clicks) ||
+    !isNum(row.impressions) ||
+    !isNum(row.ctr) ||
+    !isNum(row.position)
+  ) {
+    return {
+      error: "Malformed Search Analytics aggregate response (expected one ungrouped totals row)",
+      statusCode: 502,
+    };
+  }
+
+  return {
+    totals: {
+      clicks: row.clicks,
+      impressions: row.impressions,
+      ctr: row.ctr,
+      position: row.position,
+    },
+  };
 }
 
 export function calculateImpressionWeightedPosition(
@@ -668,7 +791,23 @@ export async function queryGoogleSearchAnalyticsAdvanced(
   }
 }
 
+function mapSearchAnalyticsRow(row: any) {
+  const clicks = typeof row.clicks === "number" ? row.clicks : 0;
+  const impressions = typeof row.impressions === "number" ? row.impressions : 0;
+  const ctr = typeof row.ctr === "number" ? `${(row.ctr * 100).toFixed(1)}%` : "0.0%";
+  const position = typeof row.position === "number" ? Math.round(row.position * 10) / 10 : 0;
+  const key = Array.isArray(row.keys) ? row.keys[0] : row.keys || "Unknown";
+  return { key, clicks, impressions, ctr, position };
+}
+
+/**
+ * Builds the admin overview. Property KPIs (clicks, impressions, CTR and
+ * average position) come exclusively from `totals`, the ungrouped
+ * property-level request. Query and page rows populate the top-N tables only
+ * and are never summed into KPIs.
+ */
 export function mapGoogleSearchAnalyticsResponse(
+  totals: GscPropertyTotals,
   queryRows: any[] = [],
   pageRows: any[] = [],
   propertyUrl: string = "https://ukcalc.jomovate.com/",
@@ -677,60 +816,16 @@ export function mapGoogleSearchAnalyticsResponse(
 ): AdminGoogleSearchOverview {
   const dateRange = dateRangeOverride || calculateGscDateRange(period);
 
-  let totalClicks = 0;
-  let totalImpressions = 0;
-  let sumCtr = 0;
+  const topQueries: SearchQueryMetric[] = queryRows.map((row) => {
+    const { key, ...m } = mapSearchAnalyticsRow(row);
+    return { query: key, ...m };
+  });
+  const topPages: SearchPageMetric[] = pageRows.map((row) => {
+    const { key, ...m } = mapSearchAnalyticsRow(row);
+    return { page: key, ...m };
+  });
 
-  const topQueries: SearchQueryMetric[] = [];
-  const topPages: SearchPageMetric[] = [];
-
-  for (const row of queryRows) {
-    const clicks = typeof row.clicks === "number" ? row.clicks : 0;
-    const impressions = typeof row.impressions === "number" ? row.impressions : 0;
-    const ctr = typeof row.ctr === "number" ? `${(row.ctr * 100).toFixed(1)}%` : "0.0%";
-    const position = typeof row.position === "number" ? Math.round(row.position * 10) / 10 : 0;
-
-    totalClicks += clicks;
-    totalImpressions += impressions;
-    sumCtr += typeof row.ctr === "number" ? row.ctr : 0;
-
-    const key = Array.isArray(row.keys) ? row.keys[0] : row.keys || "Unknown";
-    topQueries.push({
-      query: key,
-      clicks,
-      impressions,
-      ctr,
-      position,
-    });
-  }
-
-  for (const row of pageRows) {
-    const clicks = typeof row.clicks === "number" ? row.clicks : 0;
-    const impressions = typeof row.impressions === "number" ? row.impressions : 0;
-    const ctr = typeof row.ctr === "number" ? `${(row.ctr * 100).toFixed(1)}%` : "0.0%";
-    const position = typeof row.position === "number" ? Math.round(row.position * 10) / 10 : 0;
-
-    const key = Array.isArray(row.keys) ? row.keys[0] : row.keys || "Unknown";
-    topPages.push({
-      page: key,
-      clicks,
-      impressions,
-      ctr,
-      position,
-    });
-  }
-
-  const count = queryRows.length || 1;
-  const avgCtrPct =
-    totalImpressions > 0
-      ? `${((totalClicks / totalImpressions) * 100).toFixed(1)}%`
-      : `${((sumCtr / count) * 100).toFixed(1)}%`;
-  
-  // Truthful impression-weighted average position
-  const activeRows = queryRows.length > 0 ? queryRows : pageRows;
-  const avgPos = calculateImpressionWeightedPosition(activeRows);
-
-  const isZeroData = queryRows.length === 0 && pageRows.length === 0;
+  const isZeroData = totals.impressions === 0 && totals.clicks === 0;
 
   return {
     provider: "Google Search Console",
@@ -744,20 +839,21 @@ export function mapGoogleSearchAnalyticsResponse(
     isConnected: true,
     errorCode: null,
     errorMessage: null,
-    totalClicks: isZeroData ? 0 : totalClicks,
-    totalImpressions: isZeroData ? 0 : totalImpressions,
-    averageCtr: isZeroData ? "0.0%" : avgCtrPct,
-    averagePosition: isZeroData ? "0.0" : avgPos.toFixed(1),
-    topQueries: topQueries.slice(0, 10),
-    topPages: topPages.slice(0, 10),
+    totalClicks: totals.clicks,
+    totalImpressions: totals.impressions,
+    averageCtr: `${(totals.ctr * 100).toFixed(1)}%`,
+    averagePosition: (Math.round(totals.position * 10) / 10).toFixed(1),
+    topQueries: topQueries.slice(0, GSC_TOP_ROWS_LIMIT),
+    topPages: topPages.slice(0, GSC_TOP_ROWS_LIMIT),
     countries: [],
     devices: [],
     dateRange,
     lastPeriod: dateRange.label,
     lastUpdated: new Date().toISOString(),
     freshness: evaluateDataFreshness(dateRange.endDate, "GSC_API_SEARCH_ANALYTICS", 5),
+    reportingQuery: getGscReportingQueryInfo(),
     notes:
-      "Official organic Google Search performance metrics from Google Search Console API (webmasters.readonly).",
+      "Official organic Google Search performance metrics from Google Search Console API (webmasters.readonly). KPI totals come from a separate property-level request (search type: web); top queries and pages are listed separately and are not summed.",
   };
 }
 
@@ -831,6 +927,7 @@ export function buildEmptyGoogleSearchOverview(
     lastPeriod: dateRange.label,
     lastUpdated: "Not available",
     freshness: evaluateDataFreshness(null, "GSC_API_SEARCH_ANALYTICS", 5),
+    reportingQuery: getGscReportingQueryInfo(),
     notes: config.isConfigured
       ? "Google Search Console service account configured. Read-only metrics are fetched on demand when /seo is loaded (no scheduled sync)."
       : "Google Search Console is not connected. To connect, provision GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_SERVICE_ACCOUNT_KEY.",
@@ -928,7 +1025,92 @@ async function fetchLiveGoogleSearchOverviewUncached(
   const accessToken = tokenResult.accessToken;
   const dateRange = calculateGscDateRange(period);
 
-  // 2. Query Search Analytics for top queries
+  return fetchGoogleSearchOverviewForDateRange(accessToken, siteUrl, dateRange, period, config.clientEmail);
+}
+
+export type GscDateRange = ReturnType<typeof calculateGscDateRange>;
+
+/** Maps a failed Search Analytics request to an overview with no KPI figures. */
+function buildSearchAnalyticsFailureOverview(
+  failure: { error?: string; statusCode?: number },
+  siteUrl: string,
+  period: SearchConsolePeriod,
+  dateRange: GscDateRange,
+  clientEmail: string
+): AdminGoogleSearchOverview {
+  const message = failure.error || "Search Analytics request failed";
+  let overview: AdminGoogleSearchOverview;
+  if (failure.statusCode === 401) {
+    overview = buildEmptyGoogleSearchOverview(siteUrl, "AUTH_ERROR", "Google Authentication Failed", "AUTH_ERROR", message, period);
+  } else if (failure.statusCode === 403) {
+    overview = buildEmptyGoogleSearchOverview(
+      siteUrl,
+      "PERMISSION_DENIED",
+      "Search Console Permission Denied",
+      "PERMISSION_DENIED",
+      `Service account email (${clientEmail}) does not have Read permission on property ${siteUrl} in Google Search Console.`,
+      period
+    );
+  } else if (failure.statusCode === 429) {
+    overview = buildEmptyGoogleSearchOverview(
+      siteUrl,
+      "RATE_LIMITED",
+      "Google API Rate Limit Exceeded",
+      "RATE_LIMITED",
+      "Search Console API rate limit exceeded. Retrying shortly.",
+      period
+    );
+  } else if (failure.statusCode === 400) {
+    overview = buildEmptyGoogleSearchOverview(siteUrl, "QUERY_ERROR", "Search Analytics Query Error", "QUERY_ERROR", message, period);
+  } else {
+    overview = buildEmptyGoogleSearchOverview(
+      siteUrl,
+      "UNAVAILABLE",
+      "Google Search Console Unreachable",
+      failure.statusCode === 502 ? "MALFORMED_RESPONSE" : "NETWORK_ERROR",
+      message,
+      period
+    );
+  }
+  return { ...overview, dateRange, lastPeriod: dateRange.label, reportingQuery: getGscReportingQueryInfo() };
+}
+
+/**
+ * Fetches the Search Performance overview for an explicit reporting window.
+ *
+ * 1. Property totals: one ungrouped request (same property, dates and search
+ *    type). If it fails, the overview reports the failure with null KPIs;
+ *    grouped rows are never substituted for totals.
+ * 2. Top queries and 3. top pages: separate top-N requests for the tables. If
+ *    either fails, verified totals are kept but the overview is DEGRADED.
+ *
+ * Exported so that the same code path can be exercised for a fixed window in
+ * regression tests and in scripts/gsc-reconcile.ts.
+ */
+export async function fetchGoogleSearchOverviewForDateRange(
+  accessToken: string,
+  siteUrl: string,
+  dateRange: GscDateRange,
+  period: SearchConsolePeriod = "30d",
+  clientEmail: string = ""
+): Promise<AdminGoogleSearchOverview> {
+  // 1. Property-level totals (KPIs)
+  const totalsResult = await queryGoogleSearchAnalyticsTotals(
+    accessToken,
+    siteUrl,
+    dateRange.startDate,
+    dateRange.endDate
+  );
+  if (totalsResult.error || !totalsResult.totals) {
+    const failed = buildSearchAnalyticsFailureOverview(totalsResult, siteUrl, period, dateRange, clientEmail);
+    return {
+      ...failed,
+      errorMessage: `Property totals request failed: ${failed.errorMessage || totalsResult.error || "unknown error"}`,
+    };
+  }
+  const totals = totalsResult.totals;
+
+  // 2. Top queries (table only)
   const queryResult = await queryGoogleSearchAnalytics(
     accessToken,
     siteUrl,
@@ -937,81 +1119,31 @@ async function fetchLiveGoogleSearchOverviewUncached(
     "query"
   );
 
-  if (queryResult.error) {
-    if (queryResult.statusCode === 401) {
-      return buildEmptyGoogleSearchOverview(
-        siteUrl,
-        "AUTH_ERROR",
-        "Google Authentication Failed",
-        "AUTH_ERROR",
-        queryResult.error,
-        period
-      );
-    }
-    if (queryResult.statusCode === 403) {
-      return buildEmptyGoogleSearchOverview(
-        siteUrl,
-        "PERMISSION_DENIED",
-        "Search Console Permission Denied",
-        "PERMISSION_DENIED",
-        `Service account email (${config.clientEmail}) does not have Read permission on property ${siteUrl} in Google Search Console.`,
-        period
-      );
-    }
-    if (queryResult.statusCode === 429) {
-      return buildEmptyGoogleSearchOverview(
-        siteUrl,
-        "RATE_LIMITED",
-        "Google API Rate Limit Exceeded",
-        "RATE_LIMITED",
-        "Search Console API rate limit exceeded. Retrying shortly.",
-        period
-      );
-    }
-    if (queryResult.statusCode === 400) {
-      return buildEmptyGoogleSearchOverview(
-        siteUrl,
-        "QUERY_ERROR",
-        "Search Analytics Query Error",
-        "QUERY_ERROR",
-        queryResult.error,
-        period
-      );
-    }
-    return buildEmptyGoogleSearchOverview(
-      siteUrl,
-      "UNAVAILABLE",
-      "Google Search Console Unreachable",
-      queryResult.statusCode === 502 ? "MALFORMED_RESPONSE" : "NETWORK_ERROR",
-      queryResult.error,
-      period
-    );
-  }
+  // 3. Top landing pages (table only); skipped if queries already failed
+  const pageResult = queryResult.error
+    ? { error: "Skipped after top queries request failed", statusCode: queryResult.statusCode }
+    : await queryGoogleSearchAnalytics(accessToken, siteUrl, dateRange.startDate, dateRange.endDate, "page");
 
-  // 3. Query Search Analytics for top landing pages
-  const pageResult = await queryGoogleSearchAnalytics(
-    accessToken,
-    siteUrl,
-    dateRange.startDate,
-    dateRange.endDate,
-    "page"
-  );
-
-  if (pageResult.error) {
+  if (queryResult.error || pageResult.error) {
     const partial = mapGoogleSearchAnalyticsResponse(
+      totals,
       queryResult.rows || [],
-      [],
+      pageResult.rows || [],
       siteUrl,
       period,
       dateRange
     );
+    const failedPart = queryResult.error ? "Top queries" : "Landing pages";
+    const failure = queryResult.error ? queryResult : pageResult;
     return {
       ...partial,
       status: "DEGRADED",
-      statusLabel: "Partial Search Analytics Failure (Landing Pages Unavailable)",
+      statusLabel: queryResult.error
+        ? "Partial Search Analytics Failure (Top Queries and Landing Pages Unavailable)"
+        : "Partial Search Analytics Failure (Landing Pages Unavailable)",
       isConnected: false,
-      errorCode: pageResult.statusCode === 429 ? "RATE_LIMITED" : "PARTIAL_FAILURE",
-      errorMessage: `Queries loaded, but landing pages query failed: ${pageResult.error}`,
+      errorCode: failure.statusCode === 429 ? "RATE_LIMITED" : "PARTIAL_FAILURE",
+      errorMessage: `Property totals loaded, but ${failedPart.toLowerCase()} query failed: ${failure.error}`,
       freshness: {
         ...evaluateDataFreshness(null, "GSC_API_SEARCH_ANALYTICS", 5),
         freshnessLabel: "Partial failure — incomplete data",
@@ -1020,6 +1152,7 @@ async function fetchLiveGoogleSearchOverviewUncached(
   }
 
   return mapGoogleSearchAnalyticsResponse(
+    totals,
     queryResult.rows || [],
     pageResult.rows || [],
     siteUrl,
@@ -1055,6 +1188,7 @@ export function getSafeGoogleSearchStatus(overview: AdminGoogleSearchOverview) {
     lastPeriod: overview.lastPeriod,
     lastUpdated: overview.lastUpdated,
     freshness: overview.freshness || evaluateDataFreshness(overview.isConnected ? overview.dateRange.endDate : null, "GSC_API_SEARCH_ANALYTICS", 5),
+    reportingQuery: overview.reportingQuery || getGscReportingQueryInfo(),
     notes: overview.notes,
   };
 }

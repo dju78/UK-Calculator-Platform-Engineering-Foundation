@@ -63,7 +63,7 @@ The latest imported Google Search Console (GSC) coverage report for `https://ukc
 ## 4. Authorised Google Search Console API Integration (`apps/admin`)
 
 Extended `apps/admin/src/lib/admin-data/google-search-console.ts`, `gsc-indexing-snapshot.ts`, `/api/search-console`, and `/seo`:
-- **Search Analytics API** (`searchAnalytics/query`): clicks, impressions, CTR, impression-weighted position, top queries and top pages for finalised data (2–3 day latency).
+- **Search Analytics API** (`searchAnalytics/query`): property-level clicks, impressions, CTR and average position from a separate ungrouped request, plus top queries and top pages, for finalised web search data (2–3 day latency). See section 7.
 - **URL Inspection API** (`urlInspection/index:inspect`): per-URL index status for `PRIORITY_INSPECTION_URLS` (Homepage, Personal Loan, PCP Finance, Fuel Cost, Retirement Income, Income Tax, Mortgage, Stamp Duty), capped at 10 URLs per run.
 - **Sitemaps API** (`sites/{siteUrl}/sitemaps`): submission, last download, submitted URL count, errors and warnings. **The deprecated `contents[].indexed` field is not read or displayed**; index status comes from URL Inspection only.
 - Scope: `https://www.googleapis.com/auth/webmasters.readonly` only (read-only service-account JWT).
@@ -152,3 +152,29 @@ New Playwright checks cover the four priority calculators: HTTP 200, no `noindex
 - The generic fallback guide is still templated for calculators without authored guides.
 - The in-memory cache and quota protection are per instance, not shared across serverless instances.
 - The underlying Next.js duplicate-`Location` behaviour for render-time redirects is avoided for known aliases, but other non-canonical variants (e.g. mixed-case slugs) still use the page-level fallback.
+
+---
+
+## 7. Search Analytics Aggregation Correction (19 December 2026)
+
+### 7.1 Defect
+`queryGoogleSearchAnalytics` requested only the top 10 rows (`rowLimit: 10`) grouped by `query`, and `mapGoogleSearchAnalyticsResponse` summed those rows into the property-wide KPIs. Top-N rows exclude every query beyond the limit and all anonymised queries, so the dashboard under-reported badly: it showed **340 impressions** for 19 November to 16 December 2026, while the Search Console Performance report recorded **19,586 impressions for 1 to 16 December alone**. No request set `type`, so the search type relied on the API default.
+
+### 7.2 Correction
+- **Property totals:** a separate ungrouped request (no `dimensions`, `aggregationType: "byProperty"`) returns one row whose clicks, impressions, CTR and position are used for the KPI cards exactly as Google returns them (`queryGoogleSearchAnalyticsTotals`).
+- **Matching scope:** the totals, top queries and top pages requests share the same property, `startDate`/`endDate`, `type: "web"` and `dataState: "final"`. The window and search type are displayed in `/seo` and returned in `reportingQuery` by `/api/search-console`.
+- **Top queries and top pages** remain separate top-10 lists and are never summed into KPIs. A note in `/seo` explains that their rows will not add up to the totals.
+- **No substitution on failure:** if the totals request fails (HTTP error, timeout or malformed/unexpected shape), KPIs are `null` with the matching error status, and no grouped request is sent. If totals succeed but a top-N request fails, the verified totals are kept and the status is `DEGRADED`.
+- **Zero data** is reported only when the aggregate request itself returns no rows.
+
+### 7.3 Mobile layout
+- `MetricCard` cards can shrink inside the two-column mobile grid (`min-w-0`); long values such as the canonical host use the `longValue` variant (smaller monospace face that wraps); labels, badges and footers wrap instead of overflowing.
+- The reporting window row wraps between segments while keeping `start to end` on one line; the period switcher wraps on narrow screens and does not shrink on wider ones.
+
+### 7.4 Verification
+- `tests/admin-gsc-property-totals.test.ts` (mocked `fetch`): aggregate versus top-10 sum (19,586 versus 340), request scope parity for 24h/7d/30d, totals failure for 400/401/403/429/5xx/timeout/malformed shapes, zero data, partial top-N failure, reconciliation of KPIs with the aggregate for identical windows, and mobile layout markup.
+- `tests/seo-audit-gsc-api.test.ts` 7f updated so its mock answers the totals request; it also asserts that verified totals are retained when landing pages fail.
+- **Live reconciliation** requires the production service account. After deployment, run for the same window as the Search Console Performance report (Search type: Web):
+  `npm run gsc:reconcile -- --start 2026-12-01 --end 2026-12-16 --expect-impressions 19586`
+  The command exits non-zero on any mismatch. Live figures were not available in the development environment.
+

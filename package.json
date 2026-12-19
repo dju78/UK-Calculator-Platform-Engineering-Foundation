@@ -18,7 +18,8 @@
     "indexnow": "node scripts/indexnow-submit.mjs",
     "build:admin": "npm --workspace=admin run build",
     "lint:admin": "npm --workspace=admin run lint",
-    "test:admin": "npm run build && node --test dist/tests/admin-*.test.js"
+    "test:admin": "npm run build && node --test dist/tests/admin-*.test.js",
+    "gsc:reconcile": "npm run build && node dist/scripts/gsc-reconcile.js"
   },
   "engines": {
     "node": ">=20"
