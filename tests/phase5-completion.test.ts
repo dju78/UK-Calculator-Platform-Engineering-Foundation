@@ -139,7 +139,9 @@ describe("Phase 5 Completion: Result Experience & Formatters", () => {
     for (const calc of calculatorRegistry) {
       const fixtures = allBenchmarks[calc.id];
       if (fixtures && fixtures.length > 0) {
-        const res = await calculate(calc.id, fixtures[0].inputs, {});
+        // Pin the clock: date-based fixtures (e.g. HLT-019/HLT-020 last period
+        // date 2026-02-01) are only valid within a window, as in the other suites.
+        const res = await calculate(calc.id, fixtures[0].inputs, { now: new Date("2026-08-22T08:00:00Z") });
         assert.ok(res.outputs, `Outputs missing for ${calc.id}`);
         testedCount++;
       }
