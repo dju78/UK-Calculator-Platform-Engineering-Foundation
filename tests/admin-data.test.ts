@@ -23,7 +23,7 @@ import {
 
 test("Admin Console Data Integrity Suite", async (t: any) => {
   await t.test("Calculator inventory counts derive exact platform figures", () => {
-    assert.strictEqual(calculatorRegistry.length, 253, "Total calculators must equal 253");
+    assert.strictEqual(calculatorRegistry.length, 255, "Total calculators must equal 255");
     const categories = new Set(calculatorRegistry.map((c) => c.category));
     assert.strictEqual(categories.size, 19, "Total categories must equal 19");
 
@@ -33,13 +33,13 @@ test("Admin Console Data Integrity Suite", async (t: any) => {
 
     assert.strictEqual(wave1.length, 55, "Wave 1 must contain 55 calculators");
     assert.strictEqual(wave2.length, 188, "Wave 2 must contain 188 calculators");
-    assert.strictEqual(wave3.length, 10, "Wave 3 must contain 10 calculators");
+    assert.strictEqual(wave3.length, 12, "Wave 3 must contain 12 calculators");
 
     const summary = getCalculatorSummary();
-    assert.strictEqual(summary.total, 253);
+    assert.strictEqual(summary.total, 255);
     assert.strictEqual(summary.totalCategories, 19);
-    assert.strictEqual(summary.implemented, 253);
-    assert.strictEqual(summary.verified, 253);
+    assert.strictEqual(summary.implemented, 255);
+    assert.strictEqual(summary.verified, 255);
   });
 
   await t.test("Actual web sitemap vs admin exact-set comparison", () => {
@@ -48,9 +48,9 @@ test("Admin Console Data Integrity Suite", async (t: any) => {
     const adminCount = getSitemapEntryCount();
     const seoOverview = getAdminSEOOverview();
 
-    assert.strictEqual(adminCount, 284, "Admin sitemap count must equal 284");
-    assert.strictEqual(adminRoutes.length, 284, "Admin route list length must match count");
-    assert.strictEqual(seoOverview.sitemapEntryCount, 284);
+    assert.strictEqual(adminCount, 286, "Admin sitemap count must equal 286");
+    assert.strictEqual(adminRoutes.length, 286, "Admin route list length must match count");
+    assert.strictEqual(seoOverview.sitemapEntryCount, 286);
 
     // 2. Canonical web sitemap specification from apps/web/src/app/sitemap.ts
     const staticPages: string[] = ['', '/privacy', '/terms', '/disclaimer', '/commercial-disclosure', '/accessibility'];
@@ -74,14 +74,14 @@ test("Admin Console Data Integrity Suite", async (t: any) => {
       ...calculatorPages,
     ];
 
-    assert.strictEqual(expectedCanonicalWebRoutes.length, 284, "Canonical web route count must be 284");
+    assert.strictEqual(expectedCanonicalWebRoutes.length, 286, "Canonical web route count must be 286");
 
     // 3. Exact Set Comparison: check equal members, no missing routes, no extra routes, no duplicates
     const adminSet = new Set<string>(adminRoutes);
     const webSet = new Set<string>(expectedCanonicalWebRoutes);
 
-    assert.strictEqual(adminSet.size, 284, "Admin sitemap must have 284 unique routes (no duplicates)");
-    assert.strictEqual(webSet.size, 284, "Web sitemap must have 284 unique routes (no duplicates)");
+    assert.strictEqual(adminSet.size, 286, "Admin sitemap must have 286 unique routes (no duplicates)");
+    assert.strictEqual(webSet.size, 286, "Web sitemap must have 286 unique routes (no duplicates)");
     assert.strictEqual(adminSet.size, webSet.size, "Equal count requirement");
 
     const missingInAdmin: string[] = [];
@@ -104,10 +104,10 @@ test("Admin Console Data Integrity Suite", async (t: any) => {
   await t.test("SEO Description generator and measured coverage audit", () => {
     // 1. Full live registry test (all valid)
     const fullAudit = evaluateCalculatorSEOCoverage(calculatorRegistry as CalculatorDefinition[]);
-    assert.strictEqual(fullAudit.totalCalculators, 253);
-    assert.strictEqual(fullAudit.withCanonical, 253);
-    assert.strictEqual(fullAudit.withCustomDescription, 253, "All 253 calculators must have custom descriptions");
-    assert.strictEqual(fullAudit.withSchemaApplicationCategory, 253);
+    assert.strictEqual(fullAudit.totalCalculators, 255);
+    assert.strictEqual(fullAudit.withCanonical, 255);
+    assert.strictEqual(fullAudit.withCustomDescription, 255, "All 255 calculators must have custom descriptions");
+    assert.strictEqual(fullAudit.withSchemaApplicationCategory, 255);
     assert.strictEqual(fullAudit.coverageComplete, true);
 
     // Verify description formatting
@@ -238,14 +238,14 @@ test("Admin Console Data Integrity Suite", async (t: any) => {
       assert.strictEqual(rootDir, originalCwd, "getMonorepoRootDir must resolve to repository root from apps/admin");
 
       const summary = getCalculatorSummary();
-      assert.strictEqual(summary.total, 253);
+      assert.strictEqual(summary.total, 255);
 
       const qa = getAdminQAOverview();
       assert.strictEqual(qa.overallStatus, "VERIFIED");
       assert.strictEqual(qa.summary.unitTests.passed, 1118);
 
       const seo = getAdminSEOOverview();
-      assert.strictEqual(seo.sitemapEntryCount, 284);
+      assert.strictEqual(seo.sitemapEntryCount, 286);
       assert.strictEqual(seo.indexNow.status, "CONFIGURED");
 
       // Calculator detail loads spec cleanly for Wave 3 and Wave 2 calculators
@@ -273,7 +273,7 @@ test("Admin Console Data Integrity Suite", async (t: any) => {
     assert.strictEqual(rules.status, "approved");
 
     const rulesOverview = getAdminRulesOverview();
-    assert.strictEqual(rulesOverview.rulesSensitiveCalculatorsTotal, 51, "Platform must have exactly 51 rules-sensitive calculators");
+    assert.strictEqual(rulesOverview.rulesSensitiveCalculatorsTotal, 53, "Platform must have exactly 53 rules-sensitive calculators");
     assert.strictEqual(rulesOverview.ruleFamilies.length, 9, "Must audit all 9 rule families");
 
     for (const family of rulesOverview.ruleFamilies) {
@@ -312,7 +312,7 @@ test("Admin Console Data Integrity Suite", async (t: any) => {
     }
   });
 
-  await t.test("Slugs and IDs are unique across all 253 calculators", () => {
+  await t.test("Slugs and IDs are unique across all 255 calculators", () => {
     const ids = new Set<string>();
     const slugs = new Set<string>();
 
@@ -323,8 +323,8 @@ test("Admin Console Data Integrity Suite", async (t: any) => {
       slugs.add(c.slug);
     }
 
-    assert.strictEqual(ids.size, 253);
-    assert.strictEqual(slugs.size, 253);
+    assert.strictEqual(ids.size, 255);
+    assert.strictEqual(slugs.size, 255);
   });
 
   await t.test("Regression Check: apps/admin/src contains zero runtime imports from dist/", () => {

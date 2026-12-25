@@ -116,7 +116,7 @@ export function CalculatorRegistryTable({ calculators, categories }: CalculatorR
               <option value="all">All Waves</option>
               <option value="Wave 1">Wave 1 (55 calcs)</option>
               <option value="Wave 2">Wave 2 (188 calcs)</option>
-              <option value="Wave 3">Wave 3 (10 calcs)</option>
+              <option value="Wave 3">Wave 3 (12 calcs)</option>
             </select>
           </div>
 

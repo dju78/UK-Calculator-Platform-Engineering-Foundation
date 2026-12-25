@@ -285,7 +285,8 @@ const COUNT_OUTPUTS: Record<string, string[]> = {
   // --- Wave 3 ---
   "PRO-028": ["reporting_deadline_days"],
   "INV-025": ["years_until_depleted"],
-  "INV-026": ["projected_longevity_years"]
+  "INV-026": ["projected_longevity_years"],
+  "TAX-022": ["quarterly_updates_per_year"]
 };
 
 /**

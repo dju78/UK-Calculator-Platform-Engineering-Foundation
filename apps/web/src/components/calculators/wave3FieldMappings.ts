@@ -124,6 +124,31 @@ export const wave3Mappings: Record<string, FieldDef[]> = {
     { name: "desired_retirement_spending", label: "Target annual spending in retirement (£)", type: "number", defaultValue: 30000 },
     { name: "safe_withdrawal_rate", label: "Safe withdrawal rate (%)", type: "number", defaultValue: 4.0 },
     { name: "investment_return_rate", label: "Expected real investment return (% p.a.)", type: "number", defaultValue: 5.0 }
+  ],
+
+  // TAX-022: Making Tax Digital for Income Tax Calculator
+  "TAX-022": [
+    { name: "self_employment_2024_25", label: "Self-employment income 2024/25 (£)", type: "number", defaultValue: 28000, group: "Income before expenses, 2024/25", helperText: "Your total sales or takings, not your profit." },
+    { name: "property_2024_25", label: "Property income 2024/25 (£)", type: "number", defaultValue: 0, group: "Income before expenses, 2024/25", helperText: "Rent before expenses. For a jointly owned property, enter only your share." },
+    { name: "self_employment_2025_26", label: "Self-employment income 2025/26 (£)", type: "number", defaultValue: 24000, group: "Income before expenses, 2025/26" },
+    { name: "property_2025_26", label: "Property income 2025/26 (£)", type: "number", defaultValue: 9000, group: "Income before expenses, 2025/26" },
+    { name: "self_employment_2026_27", label: "Self-employment income 2026/27 (£)", type: "number", defaultValue: 25000, group: "Income before expenses, 2026/27", helperText: "Use your best estimate for the full year to 5 April 2027." },
+    { name: "property_2026_27", label: "Property income 2026/27 (£)", type: "number", defaultValue: 9000, group: "Income before expenses, 2026/27" },
+    { name: "self_employed_businesses", label: "Number of self-employed businesses", type: "number", defaultValue: 1, group: "Your businesses", helperText: "Each business sends its own quarterly updates. Leave as 1 if you only have property income." }
+  ],
+
+  // TAX-023: Trading Allowance Calculator
+  "TAX-023": [
+    {
+      name: "tax_year", label: "Tax year", type: "select", defaultValue: "2026/27",
+      options: [
+        { label: "2026/27 (£1,000 allowance)", value: "2026/27" },
+        { label: "2027/28 (proposed £3,000 allowance)", value: "2027/28" }
+      ]
+    },
+    { name: "trading_income", label: "Total trading income (£)", type: "number", defaultValue: 2400, helperText: "Everything your side hustles took in before costs, added together." },
+    { name: "allowable_expenses", label: "Allowable expenses (£)", type: "number", defaultValue: 300 },
+    { name: "allowance_available", label: "Can you use the trading allowance?", type: "select", defaultValue: "true", options: YES_NO, helperText: "Choose No for partnership income, or income from your employer, your spouse's employer, or a company you or a connected person controls." }
   ]
 };
 
@@ -137,5 +162,7 @@ export const wave3ResultConfig: Record<string, string> = {
   "ISA-007": "net_retirement_difference",
   "TAX-013": "total_gia_tax_due",
   "TAX-019": "hicbc_tax_charge",
-  "PEN-011": "fire_number"
+  "PEN-011": "fire_number",
+  "TAX-022": "start_date",
+  "TAX-023": "lower_taxable_profit"
 };

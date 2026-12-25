@@ -20,7 +20,9 @@ export const stagedWave3Calculators = [
   "ISA-007",
   "TAX-013",
   "TAX-019",
-  "PEN-011"
+  "PEN-011",
+  "TAX-022",
+  "TAX-023"
 ] as const;
 
 export type StagedWave3CalculatorId = typeof stagedWave3Calculators[number];

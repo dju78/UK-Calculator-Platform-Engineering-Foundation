@@ -98,7 +98,9 @@ import {
 import {
   pro008Handler, pro028Handler, inv025Handler, inv026Handler,
   inv027Handler, inv029Handler, isa007Handler, tax013Handler,
-  tax019Handler, pen011Handler
+  tax019Handler, pen011Handler,
+  tax022Handler,
+  tax023Handler
 } from "./finance/wave3/handlers.js";
 
 export const ENGINE_VERSION = "0.1.0";
@@ -397,7 +399,9 @@ const handlers: Record<string, CalculatorHandler> = {
   "ISA-007": isa007Handler,
   "TAX-013": tax013Handler,
   "TAX-019": tax019Handler,
-  "PEN-011": pen011Handler
+  "PEN-011": pen011Handler,
+  "TAX-022": tax022Handler,
+  "TAX-023": tax023Handler
 };
 
 export function implementedCalculatorIds(): string[] {

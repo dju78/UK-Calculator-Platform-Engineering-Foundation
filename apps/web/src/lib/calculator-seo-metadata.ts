@@ -30,17 +30,17 @@ export function generateCalculatorDescription(calc: {
 export const PRIORITY_SEO_METADATA: Record<string, PrioritySEOMetadata> = {
   "TAX-001": {
     title: `UK Income Tax Calculator 2026/27 | Free Tax & Take-Home Tool | ${SITE_NAME}`,
-    description: "Calculate your UK income tax, personal allowance taper, and taxable bands for the 2026/27 tax year with official HMRC rates. Includes Scottish tax bands and National Insurance deductions.",
+    description: "Work out your 2026/27 UK Income Tax by band, including Scottish rates and the Personal Allowance taper above £100,000. Free, using HMRC rates.",
     primaryKeyword: "income tax calculator uk",
     secondaryKeywords: ["uk income tax 2026/27", "personal allowance taper calculator", "hmrc income tax rates"],
     searchIntent: "Calculate personal income tax liabilities, marginal rates, and tax band thresholds under 2026/27 rules.",
   },
   "TAX-002": {
     title: `UK Salary Calculator 2026/27 | Gross to Net Pay & Deductions | ${SITE_NAME}`,
-    description: "Calculate your net monthly and annual salary after 2026/27 UK Income Tax, National Insurance, student loans, and pension contributions. Fast, free, and accurate.",
+    description: "Convert a UK salary between yearly, monthly, weekly and hourly pay, before and after 2026/27 Income Tax and National Insurance. Free, with a worked example.",
     primaryKeyword: "salary calculator uk",
     secondaryKeywords: ["gross to net salary uk", "wage calculator uk", "paye tax calculator"],
-    searchIntent: "Determine net pay after PAYE income tax, National Insurance, student loan, and pension deductions.",
+    searchIntent: "Convert pay between frequencies and see net pay after Income Tax and National Insurance.",
   },
   "TAX-003": {
     title: `Take-Home Pay Calculator 2026/27 | UK Net Salary & Wage Tool | ${SITE_NAME}`,
@@ -93,10 +93,10 @@ export const PRIORITY_SEO_METADATA: Record<string, PrioritySEOMetadata> = {
   },
   "PEN-001": {
     title: `UK Pension Growth Calculator | Retirement Pot & Forecast Tool | ${SITE_NAME}`,
-    description: "Project the future value of your UK pension pot, tax relief contributions, and estimated retirement income based on investment returns and inflation.",
+    description: "See what your UK pension pot could be worth at retirement from your current pot, your own and employer contributions, growth and annual fees. Free to use.",
     primaryKeyword: "pension calculator uk",
     secondaryKeywords: ["pension pot forecast", "workplace pension projection", "how much pension will i get"],
-    searchIntent: "Forecast retirement pot size, ongoing contributions with tax relief, and sustainable retirement income.",
+    searchIntent: "Project the size of a pension pot at retirement from contributions, growth and fees.",
   },
   "PRO-028": {
     title: `Property Capital Gains Tax Calculator | UK Residential CGT Tool | ${SITE_NAME}`,
@@ -132,6 +132,27 @@ export const PRIORITY_SEO_METADATA: Record<string, PrioritySEOMetadata> = {
     primaryKeyword: "fuel cost calculator uk",
     secondaryKeywords: ["petrol cost calculator", "diesel journey cost", "mileage cost per mile uk"],
     searchIntent: "Calculate total journey fuel costs and per-passenger split based on distance, fuel economy, and price per litre.",
+  },
+  "TAX-022": {
+    title: `Making Tax Digital Calculator | Start Date | ${SITE_NAME}`,
+    description: "Check if and when you must use Making Tax Digital for Income Tax. Enter your self-employed and rental income to see your start date and first deadline.",
+    primaryKeyword: "making tax digital calculator",
+    secondaryKeywords: ["mtd income tax threshold", "do i need making tax digital", "making tax digital landlords 2027"],
+    searchIntent: "Find out whether and from which date a sole trader or landlord must use MTD for Income Tax.",
+  },
+  "TAX-023": {
+    title: `Trading Allowance Calculator | £1,000 & £3,000 | ${SITE_NAME}`,
+    description: "Check side hustle tax: compare the trading allowance with your actual expenses, for £1,000 in 2026/27 and the proposed £3,000 from April 2027.",
+    primaryKeyword: "trading allowance calculator",
+    secondaryKeywords: ["side hustle tax calculator", "£3,000 trading allowance", "do i need to declare side income"],
+    searchIntent: "Decide between the trading allowance and actual expenses, and whether side income must be reported.",
+  },
+  "FIN-001": {
+    title: `Loan Calculator UK | Monthly Repayments | ${SITE_NAME}`,
+    description: "Work out the monthly repayment, total interest and total cost of any UK loan from the amount, interest rate and term. Free, with a worked example.",
+    primaryKeyword: "loan calculator uk",
+    secondaryKeywords: ["loan repayment calculator", "monthly loan repayment", "loan interest calculator uk"],
+    searchIntent: "Estimate the monthly repayment and total interest on a fixed-rate loan.",
   },
   "FIN-002": {
     title: `Personal Loan Calculator UK | Repayments | ${SITE_NAME}`,
@@ -199,6 +220,10 @@ export const CURATED_RELATED: Record<string, string[]> = {
   "TAX-002": ["TAX-001", "TAX-003", "TAX-004", "PEN-003"],
   "TAX-003": ["TAX-001", "TAX-002", "TAX-004", "TAX-020"],
   "TAX-004": ["TAX-001", "BUS-001", "BUS-003", "TAX-005"],
+  "TAX-016": ["TAX-017", "TAX-022", "TAX-023", "TAX-001"],
+  "TAX-017": ["TAX-016", "TAX-022", "TAX-023", "TAX-015"],
+  "TAX-022": ["TAX-023", "TAX-016", "TAX-017", "PRO-018"],
+  "TAX-023": ["TAX-016", "TAX-022", "TAX-017", "TAX-001"],
   "PRO-001": ["PRO-002", "PRO-003", "PRO-004", "PRO-008", "PRO-023"],
   "PRO-008": ["PRO-001", "PRO-002", "PRO-004", "FIN-001"],
   "PRO-023": ["PRO-001", "PRO-026", "PRO-027", "PRO-028"],

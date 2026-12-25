@@ -20,7 +20,7 @@ export default function NotFound() {
         Calculator or Page Not Found
       </h1>
       <p className="text-slate-600 mb-8 max-w-md mx-auto leading-relaxed">
-        The calculator or page you requested could not be located. You can search our full catalogue of 253 free UK calculators or browse by category.
+        The calculator or page you requested could not be located. You can search our full catalogue of 255 free UK calculators or browse by category.
       </p>
 
       <div className="flex flex-wrap gap-3 justify-center mb-8">

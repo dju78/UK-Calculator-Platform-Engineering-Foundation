@@ -75,8 +75,8 @@ test("Admin Console Stage 4: Google Search Console Indexing & Reporting Suite", 
     const seoOverview = getAdminSEOOverview();
 
     // 1. Internal Technical Verification (repository-derived)
-    assert.strictEqual(seoOverview.sitemapEntryCount, 284, "Internal sitemap derivations equals 284");
-    assert.strictEqual(seoOverview.metadataCoverage.withCanonical, 253, "Internal canonical derivation equals 253");
+    assert.strictEqual(seoOverview.sitemapEntryCount, 286, "Internal sitemap derivations equals 286");
+    assert.strictEqual(seoOverview.metadataCoverage.withCanonical, 255, "Internal canonical derivation equals 255");
     assert.strictEqual(seoOverview.indexNow.status, "CONFIGURED", "Internal IndexNow protocol verification");
 
     // 2. Observed External Google Search Console Snapshot (imported fact)

@@ -6,7 +6,7 @@
  * plan's descriptive labels do not match the calculator sitting at the id it
  * names; those are corrected here and recorded in `planLabelCorrections`
  * rather than fixed silently. Exactly one plan entry names an id that does not
- * exist anywhere in the 253-calculator registry, and that substitution is
+ * exist anywhere in the registry, and that substitution is
  * recorded separately in `planSubstitutions`.
  */
 
@@ -87,6 +87,9 @@ export const TOP_40_GROUPS: Top40Group[] = [
 /** Flat list of all forty target calculator ids. */
 export const TOP_40_IDS: string[] = TOP_40_GROUPS.flatMap((g) => g.calculatorIds);
 
+/** Guides authored after the original forty, driven by search demand. */
+export const ADDITIONAL_GUIDE_IDS: string[] = ["TAX-022", "TAX-023", "FIN-001"];
+
 /**
  * A plan entry whose id does not exist in the registry at all, and what was
  * used instead. Never applied silently.
@@ -106,7 +109,7 @@ export const planSubstitutions: PlanSubstitution[] = [
     actualId: "TAX-011",
     actualName: "Dividend Tax Calculator",
     reason:
-      "There is no TAX-021 in the 253-calculator registry. The Dividend Tax Calculator the plan describes is TAX-011, and the plan's quoted rates (8.75% / 33.75%) are also stale: GOV.UK publishes 10.75% / 35.75% / 39.35% for 2026/27.",
+      "There is no TAX-021 in the registry. The Dividend Tax Calculator the plan describes is TAX-011, and the plan's quoted rates (8.75% / 33.75%) are also stale: GOV.UK publishes 10.75% / 35.75% / 39.35% for 2026/27.",
   },
 ];
 

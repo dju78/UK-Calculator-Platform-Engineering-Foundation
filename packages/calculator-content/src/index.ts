@@ -11,6 +11,7 @@ import { batch2MortgagesPropertyGuides } from "./batch2-mortgages-property.js";
 import { batch3PensionsRetirementGuides } from "./batch3-pensions-retirement.js";
 import { batch4InvestingIsaGuides } from "./batch4-investing-isa.js";
 import { batch5HealthFinanceAutomotiveGuides } from "./batch5-health-finance-automotive.js";
+import { batch6ReaderDemandGuides } from "./batch6-reader-demand.js";
 
 export const allGuides: CalculatorGuideDefinition[] = [
   ...batch1TaxSalaryGuides,
@@ -18,6 +19,7 @@ export const allGuides: CalculatorGuideDefinition[] = [
   ...batch3PensionsRetirementGuides,
   ...batch4InvestingIsaGuides,
   ...batch5HealthFinanceAutomotiveGuides,
+  ...batch6ReaderDemandGuides,
 ];
 
 /** Guides keyed by calculator id, for O(1) lookup during rendering. */
@@ -38,4 +40,4 @@ export function guidedCalculatorIds(): string[] {
 }
 
 export type { CalculatorGuideDefinition } from "./types.js";
-export { TOP_40_IDS, TOP_40_GROUPS, planSubstitutions, planLabelCorrections } from "./top40.js";
+export { ADDITIONAL_GUIDE_IDS, TOP_40_IDS, TOP_40_GROUPS, planSubstitutions, planLabelCorrections } from "./top40.js";

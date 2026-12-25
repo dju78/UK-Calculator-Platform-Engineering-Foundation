@@ -23,6 +23,8 @@ import {
   tax013Handler,
   tax019Handler,
   pen011Handler,
+  tax022Handler,
+  tax023Handler,
   type UKRulesetLike
 } from "../packages/calculation-engine/src/finance/wave3/index.js";
 import { getUKRuleset } from "../packages/rules-uk/src/index.js";
@@ -32,7 +34,7 @@ const wave3Benchmarks = JSON.parse(fs.readFileSync(benchmarksPath, "utf8"));
 
 test("Wave 3 Fixtures Integrity", () => {
   const ids = Object.keys(wave3Benchmarks);
-  assert.equal(ids.length, 10, "Must contain exactly 10 Wave 3 calculators");
+  assert.equal(ids.length, 12, "Must contain exactly 12 Wave 3 calculators");
   let totalCases = 0;
   for (const id of ids) {
     const cases = wave3Benchmarks[id];
@@ -53,7 +55,9 @@ test("Wave 3 Benchmarks Execution", async (t: TestContext) => {
     "ISA-007": isa007Handler,
     "TAX-013": tax013Handler,
     "TAX-019": tax019Handler,
-    "PEN-011": pen011Handler
+    "PEN-011": pen011Handler,
+    "TAX-022": tax022Handler,
+    "TAX-023": tax023Handler
   };
 
   for (const [id, cases] of Object.entries(wave3Benchmarks) as [string, any[]][]) {
@@ -257,4 +261,17 @@ test("PEN-011: FIRE Runway and Milestones", () => {
   assert.equal(r.current_savings_rate_pct, 40.0);
   assert.ok(r.years_to_fire > 0);
   assert.equal(r.projected_fire_age, 30 + r.years_to_fire);
+});
+
+test("TAX-022 and TAX-023 reject impossible inputs and flag what was not checked", () => {
+  assert.throws(() => tax022Handler({}, {}), /at least one tax year/);
+  assert.throws(() => tax022Handler({ self_employment_2025_26: -1 }, {}), /cannot be negative/);
+  assert.throws(() => tax022Handler({ self_employment_2025_26: 1, self_employed_businesses: 1.5 }, {}), /whole number/);
+  assert.throws(() => tax023Handler({ tax_year: "2030/31", trading_income: 1 }, {}), /No trading allowance is held/);
+  const partial = tax022Handler({ self_employment_2025_26: 31000 }, {}) as any;
+  assert.equal(partial.warnings.length, 1);
+  const proposed = tax023Handler({ tax_year: "2027/28", trading_income: 1 }, {}) as any;
+  assert.match(proposed.warnings[0], /Finance Bill/);
+  const current = tax023Handler({ tax_year: "2026/27", trading_income: 1 }, {}) as any;
+  assert.equal(current.warnings.length, 0);
 });

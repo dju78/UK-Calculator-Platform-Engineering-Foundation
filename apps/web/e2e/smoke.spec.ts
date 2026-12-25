@@ -29,7 +29,7 @@ test.describe('Category Page', () => {
   test('renders correctly and is accessible', async ({ page }) => {
     await page.goto('/category/finance%20%26%20debt');
     
-    await expect(page.getByRole('heading', { name: 'finance & debt Calculators', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Finance & Debt Calculators', exact: true })).toBeVisible();
     
     const accessibilityScanResults = await new AxeBuilder({ page }).analyze();
     const blockingViolations = accessibilityScanResults.violations.filter(
