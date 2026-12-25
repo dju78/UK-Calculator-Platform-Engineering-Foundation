@@ -44,7 +44,7 @@ export function Footer() {
               &copy; {new Date().getFullYear()} UK Calculator Platform. All rights reserved.
             </p>
             <p className="text-xs text-slate-600 mt-1">
-              Developed by Daramola Digital Labs.
+              Developed by Jomovate Digital Labs.
             </p>
             <p className="mt-2 text-slate-600 leading-relaxed text-xs">
               The calculators and information provided on this platform are for illustrative purposes only and do not constitute professional financial, tax, or legal advice.

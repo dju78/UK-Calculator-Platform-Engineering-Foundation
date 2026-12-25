@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import {
   allGuides,
   getCalculatorGuide,
+  ADDITIONAL_GUIDE_IDS,
   TOP_40_IDS,
   TOP_40_GROUPS,
 } from "../packages/calculator-content/src/index.js";
@@ -89,12 +90,12 @@ describe("Phase 2: calculator guide content validation", () => {
     }
   });
 
-  test("every guide belongs to the declared top-40 priority set", () => {
-    const target = new Set(TOP_40_IDS);
+  test("every guide belongs to a declared priority set", () => {
+    const target = new Set([...TOP_40_IDS, ...ADDITIONAL_GUIDE_IDS]);
     for (const guide of allGuides) {
       assert.ok(
         target.has(guide.calculatorId),
-        `${guide.calculatorId} has a guide but is not in the top-40 target set`
+        `${guide.calculatorId} has a guide but is not in a declared priority set`
       );
     }
   });

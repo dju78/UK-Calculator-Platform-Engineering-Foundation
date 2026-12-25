@@ -182,7 +182,7 @@ const wave1Mappings: Record<string, FieldDef[]> = {
     { name: "start", label: "Initial investment (£)", type: "number", defaultValue: 10000 },
     { name: "monthly", label: "Monthly contribution (£)", type: "number", defaultValue: 500 },
     { name: "return", label: "Expected annual return (%)", type: "number", defaultValue: 6, scale: 0.01 },
-    { name: "fee", label: "Annual platform/fund fee (%)", type: "number", defaultValue: 0.0025 },
+    { name: "fee", label: "Annual platform/fund fee (%)", type: "number", defaultValue: 0.25, scale: 0.01 },
     { name: "years", label: "Investment horizon (years)", type: "number", defaultValue: 20 },
   ],
   "INV-002": [
@@ -193,17 +193,17 @@ const wave1Mappings: Record<string, FieldDef[]> = {
   ],
   "INV-003": [
     { name: "P", label: "Principal amount (£)", type: "number", defaultValue: 10000 },
-    { name: "r", label: "Annual interest rate (%)", type: "number", defaultValue: 0.05 },
+    { name: "r", label: "Annual interest rate (%)", type: "number", defaultValue: 5, scale: 0.01 },
     { name: "t", label: "Time period (years)", type: "number", defaultValue: 3 },
   ],
   "INV-006": [
     { name: "pv", label: "Present value (£)", type: "number", defaultValue: 10000 },
-    { name: "r", label: "Discount rate (%)", type: "number", defaultValue: 0.05 },
+    { name: "r", label: "Discount rate (%)", type: "number", defaultValue: 5, scale: 0.01 },
     { name: "n", label: "Number of periods (years)", type: "number", defaultValue: 10 },
   ],
   "INV-007": [
     { name: "fv", label: "Target future value (£)", type: "number", defaultValue: 20000 },
-    { name: "r", label: "Discount rate (%)", type: "number", defaultValue: 0.05 },
+    { name: "r", label: "Discount rate (%)", type: "number", defaultValue: 5, scale: 0.01 },
     { name: "n", label: "Number of periods (years)", type: "number", defaultValue: 10 },
   ],
   "INV-008": [
@@ -223,11 +223,11 @@ const wave1Mappings: Record<string, FieldDef[]> = {
     { name: "start", label: "Starting investment (£)", type: "number", defaultValue: 100000 },
     { name: "monthly", label: "Monthly contribution (£)", type: "number", defaultValue: 0 },
     { name: "gross_return", label: "Gross annual return (%)", type: "number", defaultValue: 7.000000000000001, scale: 0.01 },
-    { name: "fee", label: "Annual total fee (%)", type: "number", defaultValue: 0.01 },
+    { name: "fee", label: "Annual total fee (%)", type: "number", defaultValue: 1, scale: 0.01 },
     { name: "years", label: "Time horizon (years)", type: "number", defaultValue: 25 },
   ],
   "INV-015": [
-    { name: "nominal", label: "Nominal annual return (%)", type: "number", defaultValue: 0.06 },
+    { name: "nominal", label: "Nominal annual return (%)", type: "number", defaultValue: 6, scale: 0.01 },
     { name: "inflation", label: "Annual inflation rate (%)", type: "number", defaultValue: 2.5, scale: 0.01 },
     { name: "years", label: "Time horizon (years)", type: "number", defaultValue: 10 },
     { name: "future_amount", label: "Target future amount (£)", type: "number", defaultValue: 100000 },
@@ -236,7 +236,7 @@ const wave1Mappings: Record<string, FieldDef[]> = {
     { name: "start", label: "Starting ISA balance (£)", type: "number", defaultValue: 10000 },
     { name: "annual_subscription", label: "Annual ISA contribution (£)", type: "number", defaultValue: 12000 },
     { name: "return", label: "Expected annual return (%)", type: "number", defaultValue: 6, scale: 0.01 },
-    { name: "fee", label: "Annual account fee (%)", type: "number", defaultValue: 0.0025 },
+    { name: "fee", label: "Annual account fee (%)", type: "number", defaultValue: 0.25, scale: 0.01 },
     { name: "years", label: "Investment horizon (years)", type: "number", defaultValue: 20 },
   ],
   "ISA-002": [
@@ -275,7 +275,7 @@ const wave1Mappings: Record<string, FieldDef[]> = {
     { name: "member_monthly", label: "Your monthly contribution (£)", type: "number", defaultValue: 300 },
     { name: "employer_monthly", label: "Employer monthly contribution (£)", type: "number", defaultValue: 200 },
     { name: "return", label: "Expected annual growth rate (%)", type: "number", defaultValue: 5, scale: 0.01 },
-    { name: "fee", label: "Annual pension fee (%)", type: "number", defaultValue: 0.005 },
+    { name: "fee", label: "Annual pension fee (%)", type: "number", defaultValue: 0.5, scale: 0.01 },
     { name: "years", label: "Years until retirement", type: "number", defaultValue: 20 },
   ],
   "PEN-002": [
@@ -283,7 +283,7 @@ const wave1Mappings: Record<string, FieldDef[]> = {
     { name: "net_monthly", label: "Your net monthly contribution (£)", type: "number", defaultValue: 400 },
     { name: "marginal_rate", label: "Marginal tax relief rate (%)", type: "number", defaultValue: 40, scale: 0.01 },
     { name: "return", label: "Expected annual return (%)", type: "number", defaultValue: 5, scale: 0.01 },
-    { name: "fee", label: "Annual platform fee (%)", type: "number", defaultValue: 0.005 },
+    { name: "fee", label: "Annual platform fee (%)", type: "number", defaultValue: 0.5, scale: 0.01 },
     { name: "years", label: "Years until retirement", type: "number", defaultValue: 20 },
   ],
   "PEN-003": [
@@ -346,7 +346,7 @@ const wave1Mappings: Record<string, FieldDef[]> = {
   "PRO-016": [
     { name: "price", label: "Property purchase price (£)", type: "number", defaultValue: 250000 },
     { name: "monthly_rent", label: "Expected monthly rent (£)", type: "number", defaultValue: 1300 },
-    { name: "vacancy", label: "Expected void / vacancy rate (%)", type: "number", defaultValue: 0.05 },
+    { name: "vacancy", label: "Expected void / vacancy rate (%)", type: "number", defaultValue: 5, scale: 0.01 },
     { name: "annual_costs", label: "Annual maintenance and management costs (£)", type: "number", defaultValue: 2500 },
     { name: "extra_basis", label: "Additional refurbishment / buying costs (£)", type: "number", defaultValue: 0 },
   ],
@@ -356,7 +356,7 @@ const wave1Mappings: Record<string, FieldDef[]> = {
     { name: "rate", label: "Mortgage interest rate (%)", type: "number", defaultValue: 4.5, scale: 0.01 },
     { name: "term", label: "Mortgage term (years)", type: "number", defaultValue: 25 },
     { name: "rent", label: "Monthly rental income (£)", type: "number", defaultValue: 1300 },
-    { name: "vacancy", label: "Expected void / vacancy rate (%)", type: "number", defaultValue: 0.05 },
+    { name: "vacancy", label: "Expected void / vacancy rate (%)", type: "number", defaultValue: 5, scale: 0.01 },
     { name: "costs", label: "Annual running & maintenance costs (£)", type: "number", defaultValue: 3000 },
     { name: "repayment", label: "Repayment mortgage (vs interest-only)?", type: "select", defaultValue: "false", options: YES_NO },
     { name: "additional_property", label: "Is this an additional residential property?", type: "select", defaultValue: "true", options: YES_NO },
@@ -367,9 +367,9 @@ const wave1Mappings: Record<string, FieldDef[]> = {
     { name: "rate", label: "Mortgage interest rate (%)", type: "number", defaultValue: 4.5, scale: 0.01 },
     { name: "term", label: "Mortgage term (years)", type: "number", defaultValue: 25 },
     { name: "rent", label: "Monthly rental income (£)", type: "number", defaultValue: 1300 },
-    { name: "vacancy", label: "Expected void / vacancy rate (%)", type: "number", defaultValue: 0.05 },
+    { name: "vacancy", label: "Expected void / vacancy rate (%)", type: "number", defaultValue: 5, scale: 0.01 },
     { name: "costs", label: "Annual running costs (£)", type: "number", defaultValue: 3000 },
-    { name: "growth", label: "Expected annual capital growth (%)", type: "number", defaultValue: 0.03 },
+    { name: "growth", label: "Expected annual capital growth (%)", type: "number", defaultValue: 3, scale: 0.01 },
     { name: "holding_years", label: "Holding period (years)", type: "number", defaultValue: 10 },
   ],
   "PRO-023": [

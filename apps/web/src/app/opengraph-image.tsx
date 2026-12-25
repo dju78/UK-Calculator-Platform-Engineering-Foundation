@@ -65,7 +65,7 @@ export default async function Image() {
               lineHeight: "1.4"
             }}
           >
-            253 verified calculators with official 2026/27 HMRC tax rules, mortgage amortisation, and transparent formulas.
+            255 verified calculators with official 2026/27 HMRC tax rules, mortgage amortisation, and transparent formulas.
           </p>
         </div>
 

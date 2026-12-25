@@ -260,6 +260,12 @@
       "value_gbp": 12000,
       "status": "announced/draft legislation - do not apply to 2026/27",
       "overall_isa_limit_gbp": 20000
+    },
+    {
+      "effective_from": "2027-04-06",
+      "rule": "Trading allowance",
+      "value_gbp": 3000,
+      "status": "announced at Budget 2026, Finance Bill 2026-27 - do not apply to 2026/27"
     }
   ],
   "sources": [
@@ -307,7 +313,10 @@
     "https://professional-electrician.com/technical/how-to-determine-voltage-drop-limits-within-electrical-installations-napit/",
     "https://www.firstinarchitecture.co.uk/stair-design-guide-03-regulations-2/",
     "https://www.gov.uk/student-finance/new-fulltime-students",
-    "https://en.wikipedia.org/wiki/UCAS_Tariff"
+    "https://en.wikipedia.org/wiki/UCAS_Tariff",
+    "https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax",
+    "https://www.gov.uk/guidance/tax-free-allowances-on-property-and-trading-income",
+    "https://www.gov.uk/government/publications/income-tax-increasing-the-trading-allowance/increasing-the-trading-allowance"
   ],
   "source_register_notes": [
     {
@@ -806,8 +815,8 @@
   "engineering": {
     "note": "Physical constants and published engineering limits used by the Science & Engineering calculators. Held here rather than in code so that no two calculators can disagree about them, and so each carries its provenance.",
     "resistivity_ohm_metre_at_20c": {
-      "copper": 1.7241e-8,
-      "aluminium": 2.826e-8,
+      "copper": 1.7241e-08,
+      "aluminium": 2.826e-08,
       "note": "The copper figure is the International Annealed Copper Standard value at 20 degrees Celsius."
     },
     "temperature_coefficient_per_c_at_20c": {
@@ -954,6 +963,49 @@
       "maintenance_loan_max_away_outside_london": 10830,
       "maintenance_loan_max_away_in_london": 14135,
       "note": "Maintenance loan maxima are means tested against household income, so most students receive less than the figure shown."
+    }
+  },
+  "making_tax_digital_income_tax": {
+    "checked_at": "2026-12-25",
+    "source": "https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax",
+    "phases": [
+      {
+        "income_tax_year": "2024/25",
+        "threshold_gbp": 50000,
+        "start_date": "6 April 2026",
+        "first_quarterly_deadline": "7 August 2026"
+      },
+      {
+        "income_tax_year": "2025/26",
+        "threshold_gbp": 30000,
+        "start_date": "6 April 2027",
+        "first_quarterly_deadline": "7 August 2027"
+      },
+      {
+        "income_tax_year": "2026/27",
+        "threshold_gbp": 20000,
+        "start_date": "6 April 2028",
+        "first_quarterly_deadline": "7 August 2028"
+      }
+    ]
+  },
+  "trading_allowance": {
+    "checked_at": "2026-12-25",
+    "sources": [
+      "https://www.gov.uk/guidance/tax-free-allowances-on-property-and-trading-income",
+      "https://www.gov.uk/government/publications/income-tax-increasing-the-trading-allowance/increasing-the-trading-allowance"
+    ],
+    "by_tax_year": {
+      "2026/27": {
+        "allowance_gbp": 1000,
+        "register_by": "5 October 2027",
+        "status": "in force"
+      },
+      "2027/28": {
+        "allowance_gbp": 3000,
+        "register_by": "5 October 2028",
+        "status": "proposed"
+      }
     }
   }
 }

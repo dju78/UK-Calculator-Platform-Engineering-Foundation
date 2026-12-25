@@ -132,8 +132,8 @@ describe("Phase 5 Completion: Result Experience & Formatters", () => {
     assert.ok(dynCalcContent.includes('PROVEN_DUPLICATE_SUPPRESSIONS'));
   });
 
-  it("9. All 253 calculators in registry execute benchmarks without uncaught arithmetic throws", async () => {
-    assert.strictEqual(calculatorRegistry.length, 253);
+  it("9. All 255 calculators in registry execute benchmarks without uncaught arithmetic throws", async () => {
+    assert.strictEqual(calculatorRegistry.length, 255);
 
     let testedCount = 0;
     for (const calc of calculatorRegistry) {
@@ -146,6 +146,6 @@ describe("Phase 5 Completion: Result Experience & Formatters", () => {
         testedCount++;
       }
     }
-    assert.strictEqual(testedCount, 253);
+    assert.strictEqual(testedCount, 255);
   });
 });

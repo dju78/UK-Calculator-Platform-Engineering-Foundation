@@ -127,8 +127,8 @@ export default async function CategoryPage(props: { params: Promise<{ category: 
             {calculators.length} {calculators.length === 1 ? "Calculator" : "Calculators"}
           </span>
         </div>
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-950 capitalize">
-          {decodedCategory} Calculators
+        <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-950">
+          {categoryLabel} Calculators
         </h1>
         <p className="text-slate-600 max-w-3xl text-base leading-relaxed">
           {details.summary}

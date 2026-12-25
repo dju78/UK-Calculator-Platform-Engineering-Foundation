@@ -18,7 +18,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             <span className="font-semibold text-slate-700">UK Calculator Platform</span> — Private Management Console (Phase 1)
           </div>
           <div className="flex items-center gap-4 text-slate-400">
-            <span>253 Calculators</span>
+            <span>255 Calculators</span>
             <span>•</span>
             <span>19 Categories</span>
             <span>•</span>

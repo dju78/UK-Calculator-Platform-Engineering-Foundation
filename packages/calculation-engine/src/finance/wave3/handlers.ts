@@ -10,6 +10,8 @@ import { compareSippVsIsa } from "./sipp-vs-isa.js";
 import { calculateGiaTax } from "./gia-tax.js";
 import { calculateHicbc } from "./hicbc.js";
 import { calculateFire } from "./fire.js";
+import { calculateMtdStart, type MtdPhase } from "./mtd-income-tax.js";
+import { compareTradingAllowance, type TradingAllowanceRule } from "./trading-allowance.js";
 
 /** PRO-008 Fixed vs Tracker Mortgage */
 export const pro008Handler: CalculatorHandler = (inputs) => {
@@ -165,4 +167,59 @@ export const pen011Handler: CalculatorHandler = (inputs) => {
     investment_return_rate: inputs.investment_return_rate !== undefined ? Number(inputs.investment_return_rate) : undefined
   });
   return { outputs: r as unknown as Record<string, number | string | null> };
+};
+
+function optionalNumber(value: unknown): number | undefined {
+  return value === undefined || value === null || value === "" ? undefined : Number(value);
+}
+
+/** TAX-022 Making Tax Digital for Income Tax start date */
+export const tax022Handler: CalculatorHandler = (inputs, context: CalculationContext) => {
+  const rules = resolveRules({ taxYear: context.taxYear || "2026/27" }) as any;
+  const phases = rules.making_tax_digital_income_tax.phases as MtdPhase[];
+  const { untested_years, ...outputs } = calculateMtdStart(
+    {
+      "2024/25": { self_employment: optionalNumber(inputs.self_employment_2024_25), property: optionalNumber(inputs.property_2024_25) },
+      "2025/26": { self_employment: optionalNumber(inputs.self_employment_2025_26), property: optionalNumber(inputs.property_2025_26) },
+      "2026/27": { self_employment: optionalNumber(inputs.self_employment_2026_27), property: optionalNumber(inputs.property_2026_27) }
+    },
+    Number(inputs.self_employed_businesses ?? 1),
+    phases
+  );
+  const warnings = untested_years.length > 0
+    ? [`No income was entered for ${untested_years.join(" and ")}, so that part of the test was not checked.`]
+    : [];
+  return {
+    outputs: {
+      ...outputs,
+      basis:
+        "Compares income before expenses with the HMRC threshold for each tax year and reports the earliest start date. It does not test exemptions, such as being digitally excluded, or a business that has stopped trading. Check the result against HMRC's own guidance."
+    },
+    warnings
+  };
+};
+
+/** TAX-023 Trading Allowance */
+export const tax023Handler: CalculatorHandler = (inputs, context: CalculationContext) => {
+  const rules = resolveRules({ taxYear: context.taxYear || "2026/27" }) as any;
+  const year = String(inputs.tax_year ?? "2026/27");
+  const rule = rules.trading_allowance.by_tax_year[year] as TradingAllowanceRule | undefined;
+  if (!rule) throw new Error(`No trading allowance is held for the tax year ${year}.`);
+  const available = !(inputs.allowance_available === false || inputs.allowance_available === "false");
+  const outputs = compareTradingAllowance(
+    Number(inputs.trading_income),
+    Number(inputs.allowable_expenses ?? 0),
+    available,
+    rule
+  );
+  return {
+    outputs: {
+      ...outputs,
+      basis:
+        "Taxable profit is not the tax you pay: tax depends on your other income. You can deduct the allowance or your actual expenses, never both. You may still need to register for another reason, for example to claim a loss or to pay voluntary National Insurance."
+    },
+    warnings: rule.status === "proposed"
+      ? [`The £${rule.allowance_gbp.toLocaleString("en-GB")} allowance for ${year} was announced at Budget 2026 and depends on the Finance Bill becoming law.`]
+      : []
+  };
 };

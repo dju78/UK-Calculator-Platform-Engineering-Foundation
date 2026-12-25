@@ -206,6 +206,7 @@ export function calculatorDescription(calc: {
 
 export function categoryDescription(category: string, count: number): string {
   const details = getCategoryDetails(category);
-  return `Browse ${count} free UK ${details.title.toLowerCase()} calculators. ${details.summary}`;
+  const name = details.title.replace(/^UK /, "");
+  return `Browse ${count} free UK ${name} calculators. ${details.summary}`;
 }
 
