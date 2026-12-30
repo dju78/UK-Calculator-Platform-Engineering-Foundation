@@ -12,9 +12,9 @@ export function parseFraction(value: unknown): [number, number] {
 }
 
 function gcd(a: bigint, b: bigint): bigint {
-  a = a < 0n ? -a : a;
-  b = b < 0n ? -b : b;
-  while (b !== 0n) [a, b] = [b, a % b];
+  a = a < BigInt(0) ? -a : a;
+  b = b < BigInt(0) ? -b : b;
+  while (b !== BigInt(0)) [a, b] = [b, a % b];
   return a;
 }
 
@@ -42,7 +42,7 @@ export function fractionCalculation(inputs: Record<string, unknown>) {
       steps.push(`Multiply the numerators and denominators: (${a} × ${c})/(${b} × ${d}) = ${numerator}/${denominator}.`);
       break;
     case "/":
-      if (c === 0n) throw new Error("Divide by zero");
+      if (c === BigInt(0)) throw new Error("Divide by zero");
       numerator = a * d;
       denominator = b * c;
       steps.push(`Invert the second fraction and multiply: ${a}/${b} × ${d}/${c} = ${numerator}/${denominator}.`);
@@ -50,16 +50,16 @@ export function fractionCalculation(inputs: Record<string, unknown>) {
     default:
       throw new Error("Unknown operator");
   }
-  if (denominator < 0n) {
+  if (denominator < BigInt(0)) {
     numerator = -numerator;
     denominator = -denominator;
   }
   const divisor = gcd(numerator, denominator);
   numerator /= divisor;
   denominator /= divisor;
-  const fraction = denominator === 1n ? String(numerator) : `${numerator}/${denominator}`;
+  const fraction = denominator === BigInt(1) ? String(numerator) : `${numerator}/${denominator}`;
   const decimal = Number((Number(numerator) / Number(denominator)).toFixed(8));
-  steps.push(divisor === 1n ? `Simplified result: ${fraction}.` : `Divide numerator and denominator by ${divisor}: ${fraction}.`);
+  steps.push(divisor === BigInt(1) ? `Simplified result: ${fraction}.` : `Divide numerator and denominator by ${divisor}: ${fraction}.`);
   steps.push(`Decimal (rounded to 8 places if needed): ${decimal}.`);
   return { fraction, decimal, steps };
 }
