@@ -35,7 +35,7 @@ test("time card rejects a break longer than its shift", async ({ page }) => {
   await page.getByLabel("End time for shift 1").fill("10:00");
   await page.getByLabel("Unpaid break for shift 1").fill("61");
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("break is longer than the shift");
+  await expect(page.getByRole("alert").filter({ hasText: "break is longer than the shift" })).toBeVisible();
 });
 
 test("fraction calculator shows matching steps, validates inputs and keeps its canonical URL", async ({ page }) => {
@@ -50,7 +50,7 @@ test("fraction calculator shows matching steps, validates inputs and keeps its c
   await expect(page.getByRole("region", { name: "Step-by-step solution" })).toContainText("common denominator 6");
   await page.getByLabel("First fraction (e.g. 1/2)").fill("1/0");
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("Denominator cannot be zero");
+  await expect(page.getByRole("alert").filter({ hasText: "Denominator cannot be zero" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Step-by-step solution" })).toHaveCount(0);
 });
 
