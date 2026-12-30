@@ -63,6 +63,18 @@ test.describe('Calculator UI Parity', () => {
           ];
 
           for (const [key, val] of entries) {
+            // The time card accepts structured shifts through ordinary form controls.
+            if (calcId === "DAT-009" && key === "shifts") {
+              const shifts = typeof val === "string" ? JSON.parse(val) : val;
+              for (const [index, shift] of shifts.entries()) {
+                if (index > 0) await page.getByRole("button", { name: "Add shift" }).click();
+                await page.getByLabel(`Day for shift ${index + 1}`).selectOption(shift.day);
+                await page.getByLabel(`Start time for shift ${index + 1}`).fill(shift.start);
+                await page.getByLabel(`End time for shift ${index + 1}`).fill(shift.end);
+                await page.getByLabel(`Unpaid break for shift ${index + 1}`).fill(String(shift.break_minutes ?? 0));
+              }
+              continue;
+            }
             // Check if it's a select or input
             const inputLoc = page.locator(`input[name="${key}"]`);
             const selectLoc = page.locator(`select[name="${key}"]`);

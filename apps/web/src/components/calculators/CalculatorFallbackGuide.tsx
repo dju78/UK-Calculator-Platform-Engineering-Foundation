@@ -65,7 +65,7 @@ export function CalculatorFallbackGuide({
           </section>
 
           <section className="flex flex-col gap-3">
-            <h3 className="text-lg font-semibold text-slate-900">Key UK rules &amp; considerations</h3>
+            <h3 className="text-lg font-semibold text-slate-900">{priority.keyPointsTitle ?? "Key UK rules & considerations"}</h3>
             <ul className="flex flex-col gap-2 list-disc pl-5 text-slate-700">
               {priority.keyPoints.map((point) => (
                 <li key={point}>{point}</li>

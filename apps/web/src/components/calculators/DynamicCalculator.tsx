@@ -4,6 +4,9 @@ import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { calculate } from "../../../../../dist/packages/calculation-engine/src/engine.js";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { ShiftEditor } from "./ShiftEditor";
+import { readShiftRows, validateShiftRows } from "./shiftRows";
+import { fractionCalculation } from "../../../../../dist/packages/calculation-engine/src/math/fractions.js";
 import type { FieldDef, PeriodicResultConfig } from "./fieldTypes";
 import { NOTE_OUTPUT_KEYS, PROVEN_DUPLICATE_SUPPRESSIONS } from "./fieldMappings";
 import { formatOutputValue } from "./outputFormats";
@@ -123,6 +126,11 @@ export function DynamicCalculator({
         }
         // The companion field itself is not sent separately.
         if (field.name.endsWith("_custom")) continue;
+
+        if (calculatorId === "DAT-009" && field.name === "shifts") {
+          transformed[field.name] = validateShiftRows(readShiftRows(raw));
+          continue;
+        }
 
         let value: any = raw;
         if (field.type !== "text" && field.type !== "select") {
@@ -247,7 +255,9 @@ export function DynamicCalculator({
                   const helpId = field.helperText ? `${controlId}-help` : undefined;
                   return (
                     <div key={field.name}>
-                      {field.type === "select" ? (
+                      {calculatorId === "DAT-009" && field.name === "shifts" ? (
+                        <ShiftEditor value={inputs[field.name]} onChange={value => updateField(field.name, value)} />
+                      ) : field.type === "select" ? (
                         <div className="flex flex-col gap-1.5 w-full">
                           <label
                             htmlFor={controlId}
@@ -278,6 +288,7 @@ export function DynamicCalculator({
                           type={field.type || "number"}
                           inputMode={field.type === "text" ? undefined : "decimal"}
                           step={field.type === "text" ? undefined : "any"}
+                          min={calculatorId === "DAT-009" && field.type === "number" ? (field.name === "overtime_multiplier" ? 1 : 0) : undefined}
                           aria-describedby={helpId}
                           value={inputs[field.name] ?? ""}
                           onChange={e => updateField(field.name, e.target.value)}
@@ -388,6 +399,15 @@ export function DynamicCalculator({
                 </div>
               )}
 
+              {calculatorId === "MAT-006" && (
+                <section aria-label="Step-by-step solution" className="rounded-xl border border-slate-200 bg-slate-50 p-4 min-w-0">
+                  <h3 className="font-semibold text-slate-900 mb-2">Step-by-step solution</h3>
+                  <ol className="list-decimal pl-5 space-y-2 text-sm text-slate-700 break-words">
+                    {fractionCalculation({ a: String(inputs.a), b: String(inputs.b), op: String(inputs.op) }).steps.map((step, index) => <li key={index}>{step}</li>)}
+                  </ol>
+                </section>
+              )}
+
               {noteEntries.length > 0 && (
                 <div className="mt-2 flex flex-col gap-2">
                   {noteEntries.map(k => (
@@ -444,7 +464,21 @@ export function DynamicCalculator({
                 </div>
               )}
 
-              {result.schedule && result.schedule.length > 0 && (
+              {calculatorId === "DAT-009" && result.schedule?.length > 0 && (
+                <section aria-label="Shift breakdown" className="mt-4">
+                  <h3 className="font-semibold text-slate-900 mb-3">Shift breakdown</h3>
+                  <div className="grid gap-2">
+                    {result.schedule.map((row: { day: string; start: string; end: string; break_minutes: number; worked_hours: number; crossed_midnight: boolean }, index: number) => (
+                      <div key={index} className="rounded-lg border border-slate-200 p-3 min-w-0">
+                        <div className="flex flex-wrap justify-between gap-2"><span className="font-semibold text-sm text-slate-900">{row.day}</span><span className="font-bold text-slate-950">{formatOutput("total_hours", row.worked_hours)}</span></div>
+                        <p className="mt-1 text-sm text-slate-600">{row.start}–{row.end}{row.crossed_midnight ? " (overnight)" : ""} · {row.break_minutes} min unpaid break</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {calculatorId !== "DAT-009" && result.schedule && result.schedule.length > 0 && (
                 <div className="mt-6">
                   <h3 className="font-semibold text-slate-900 mb-3">
                     Amortisation Schedule (Sample)

@@ -13,6 +13,7 @@ import { SITE_URL } from "./site";
 import type { FieldDef, PeriodicResultConfig } from "../components/calculators/fieldTypes";
 import { NOTE_OUTPUT_KEYS, PROVEN_DUPLICATE_SUPPRESSIONS } from "../components/calculators/fieldMappings";
 import { formatOutputLabel } from "./outputLabels";
+import { formatShiftRows } from "../components/calculators/shiftRows";
 
 export interface FormatResultOptions {
   calculatorId?: string;
@@ -84,7 +85,9 @@ export function generateResultSummaryText(options: FormatResultOptions): string 
     // Only include visible/provided inputs
     const rawVal = inputs[field.name];
     if (rawVal !== undefined && rawVal !== "") {
-      const formatted = formatInputValue(field, rawVal);
+      const formatted = calculatorId === "DAT-009" && field.name === "shifts" && typeof rawVal === "string"
+        ? formatShiftRows(rawVal)
+        : formatInputValue(field, rawVal);
       inputLines.push(`${field.label}: ${formatted}`);
     }
   }

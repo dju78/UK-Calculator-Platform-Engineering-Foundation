@@ -268,7 +268,10 @@ const wave1Mappings: Record<string, FieldDef[]> = {
   "MAT-006": [
     { name: "a", label: "First fraction (e.g. 1/2)", type: "text", defaultValue: "1/2" },
     { name: "b", label: "Second fraction (e.g. 1/3)", type: "text", defaultValue: "1/3" },
-    { name: "op", label: "Operation (+, -, *, /)", type: "text", defaultValue: "+" },
+    { name: "op", label: "Operation", type: "select", defaultValue: "+", options: [
+      { label: "Add (+)", value: "+" }, { label: "Subtract (−)", value: "-" },
+      { label: "Multiply (×)", value: "*" }, { label: "Divide (÷)", value: "/" },
+    ] },
   ],
   "PEN-001": [
     { name: "current_pot", label: "Current pension pot (£)", type: "number", defaultValue: 50000 },
@@ -458,6 +461,16 @@ export const mappings: Record<string, FieldDef[]> = { ...wave1Mappings, ...wave2
  * list of result rows.
  */
 export const calculatorResultConfig: Record<string, CalculatorConfig["primaryResult"]> = {
+  "DAT-009": {
+    title: "Weekly timesheet summary",
+    rows: [
+      { label: "Total worked hours", key: "total_hours" },
+      { label: "Regular hours", key: "regular_hours" },
+      { label: "Overtime hours", key: "overtime_hours" },
+      { label: "Estimated gross pay", key: "total_pay" }
+    ],
+    note: "Pay is before tax and other deductions, based on the rate and overtime rules you enter."
+  },
   "TAX-002": {
     title: "Gross pay",
     rows: [
