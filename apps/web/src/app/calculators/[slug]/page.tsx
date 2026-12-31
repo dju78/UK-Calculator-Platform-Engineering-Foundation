@@ -84,7 +84,7 @@ export default async function CalculatorPage(props: { params: Promise<{ slug: st
   const seo = getCalculatorSEOMetadata(calc);
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-6xl w-full mx-auto" data-calculator-id={calc.id}>
+    <div className="flex flex-col gap-4 md:gap-6 max-w-[1280px] w-full mx-auto" data-calculator-id={calc.id}>
       {/* Primary WebApplication Structured Data */}
       <script
         type="application/ld+json"
@@ -152,7 +152,7 @@ export default async function CalculatorPage(props: { params: Promise<{ slug: st
       />
 
       {/* Calculator Header & Intent-Matched Introduction */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 md:p-8 shadow-2xs no-print">
+      <div className="uk-page-intro flex flex-col gap-3 no-print">
         <div className="flex items-center gap-2 flex-wrap">
           <Badge>{calc.category}</Badge>
           {calc.subcategory && <Badge variant="outline">{calc.subcategory}</Badge>}
@@ -163,13 +163,13 @@ export default async function CalculatorPage(props: { params: Promise<{ slug: st
             </span>
           )}
         </div>
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-950">{calc.name}</h1>
+        <h1 className="uk-page-title">{calc.name}</h1>
         {guide?.summary ? (
-          <p className="text-slate-600 max-w-3xl text-base md:text-lg leading-relaxed mt-0.5">
+          <p className="text-slate-600 max-w-4xl text-base leading-relaxed">
             {guide.summary}
           </p>
         ) : (
-          <p className="text-slate-600 max-w-3xl text-base md:text-lg leading-relaxed mt-0.5">
+          <p className="text-slate-600 max-w-4xl text-base leading-relaxed">
             {seo.description}
           </p>
         )}

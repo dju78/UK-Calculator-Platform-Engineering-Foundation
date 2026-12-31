@@ -93,7 +93,7 @@ export default async function CategoryPage(props: { params: Promise<{ category: 
   const hasMultipleSubcats = subcategoriesMap.size > 1;
 
   return (
-    <div className="flex flex-col gap-8 md:gap-10 max-w-6xl w-full mx-auto">
+    <div className="flex flex-col gap-8 md:gap-10 max-w-[1280px] w-full mx-auto">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -120,14 +120,14 @@ export default async function CategoryPage(props: { params: Promise<{ category: 
 
       <Breadcrumbs items={[{ label: categoryLabel }]} />
 
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 md:p-8 shadow-2xs">
+      <div className="uk-page-intro flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <Badge>{categoryLabel}</Badge>
           <span className="text-xs font-semibold text-slate-700">
             {calculators.length} {calculators.length === 1 ? "Calculator" : "Calculators"}
           </span>
         </div>
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-950 capitalize">
+        <h1 className="uk-page-title capitalize">
           {decodedCategory} Calculators
         </h1>
         <p className="text-slate-600 max-w-3xl text-base leading-relaxed">
@@ -148,16 +148,16 @@ export default async function CategoryPage(props: { params: Promise<{ category: 
                   {subCalcs.length} {subCalcs.length === 1 ? "tool" : "tools"}
                 </span>
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {subCalcs.map((calc) => (
                   <Link key={calc.id} href={`/calculators/${calc.slug}`} className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded-xl">
                     <Card className="h-full border-slate-200/90 group-hover:border-slate-300 group-hover:shadow-sm transition-all duration-150 cursor-pointer flex flex-col bg-white" data-calculator-id={calc.id}>
-                      <CardHeader className="px-6 py-4.5 pb-2">
-                        <CardTitle className="text-base font-semibold text-slate-900 group-hover:text-slate-950 transition-colors">
+                      <CardHeader className="px-4 py-3 pb-1">
+                        <CardTitle className="font-semibold text-slate-900 group-hover:text-slate-950 transition-colors">
                           {calc.name}
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="px-6 py-5 pt-0 flex-1 flex flex-col justify-end gap-3">
+                      <CardContent className="px-4 py-3 pt-0 flex-1 flex flex-col justify-end gap-3">
                         <div className="flex flex-wrap gap-2 mt-auto">
                           <Badge variant="neutral">{calc.category}</Badge>
                           {calc.rulesSensitive && (
@@ -173,16 +173,16 @@ export default async function CategoryPage(props: { params: Promise<{ category: 
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {calculators.map((calc) => (
             <Link key={calc.id} href={`/calculators/${calc.slug}`} className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded-xl">
               <Card className="h-full border-slate-200/90 group-hover:border-slate-300 group-hover:shadow-sm transition-all duration-150 cursor-pointer flex flex-col bg-white" data-calculator-id={calc.id}>
-                <CardHeader className="px-6 py-4.5 pb-2">
-                  <CardTitle className="text-base font-semibold text-slate-900 group-hover:text-slate-950 transition-colors">
+                <CardHeader className="px-4 py-3 pb-1">
+                  <CardTitle className="font-semibold text-slate-900 group-hover:text-slate-950 transition-colors">
                     {calc.name}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="px-6 py-5 pt-0 flex-1 flex flex-col justify-end gap-3">
+                <CardContent className="px-4 py-3 pt-0 flex-1 flex flex-col justify-end gap-3">
                   <div className="flex flex-wrap gap-2 mt-auto">
                     <Badge variant="neutral">{calc.category}</Badge>
                     {calc.subcategory && (

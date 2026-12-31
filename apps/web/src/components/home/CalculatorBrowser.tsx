@@ -3,8 +3,9 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { liveCalculators, liveCategories } from "@/lib/calculators";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Badge, getCategoryFilterClass } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/Badge";
+import { categoryPath, calculatorPath } from "@/lib/site";
+import type { CalculatorDefinition } from "@/lib/calculators";
 import { Input } from "@/components/ui/Input";
 import { getCalculatorIdsForQuery } from "@/lib/searchAliases";
 import { useFavourites, useRecents, toggleFavourite } from "@/lib/storage";
@@ -38,6 +39,7 @@ const POPULAR_SUGGESTIONS = [
 
 export function CalculatorBrowser() {
   const [search, setSearch] = useState("");
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [activeFilterTab, setActiveFilterTab] = useState<"all" | "favourites" | "recents">("all");
   
@@ -96,6 +98,20 @@ export function CalculatorBrowser() {
   }, [search, selectedCategory, activeFilterTab, favouriteSlugs, recentSlugs]);
 
   const isFiltering = search.trim().length > 0 || selectedCategory !== "All" || activeFilterTab !== "all";
+  // Suggestions reuse the same validated registry, aliases and active filters.
+  // They are interaction-only: all directory links remain server-rendered on
+  // the unfiltered homepage and no new route or indexable page is introduced.
+  const suggestions = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return [];
+    const rank = (calc: CalculatorDefinition) => {
+      const name = calc.name.toLowerCase();
+      return name === query ? 0 : name.startsWith(query) ? 1 : name.includes(query) ? 2 : 3;
+    };
+    return [...filtered].sort((a, b) => rank(a) - rank(b)).slice(0, 6);
+  }, [search, filtered]);
+  const showSuggestions = suggestionsOpen && suggestions.length > 0;
+
 
   // Privacy-Safe Search Analytics
   useEffect(() => {
@@ -131,272 +147,177 @@ export function CalculatorBrowser() {
 
   const handleResetFilters = () => {
     setSearch("");
+    setSuggestionsOpen(false);
     setSelectedCategory("All");
     setActiveFilterTab("all");
   };
 
+  const categoryCounts = useMemo(
+    () => new Map(liveCategories.map(category => [category, liveCalculators.filter(calc => calc.category === category).length])),
+    []
+  );
+  const groups = useMemo(() => {
+    const grouped = new Map<string, CalculatorDefinition[]>();
+    for (const calc of filtered) {
+      const items = grouped.get(calc.category) ?? [];
+      items.push(calc);
+      grouped.set(calc.category, items);
+    }
+    return Array.from(grouped.entries()).sort(([a], [b]) => a.localeCompare(b, "en-GB"));
+  }, [filtered]);
+
+  const priorityCategories = ["UK Tax & Salary", "Mortgages & Property", "Pensions & Retirement", "Investing & Wealth", "ISA & Tax Wrappers", "Finance & Debt"];
+  const categories = [...priorityCategories.filter(category => liveCategories.includes(category)), ...liveCategories.filter(category => !priorityCategories.includes(category))];
+  const recentCalculators = recentSlugs.map(slug => liveCalculators.find(c => c.slug.toLowerCase() === slug)).filter((c): c is CalculatorDefinition => Boolean(c)).slice(0, 3);
+
+  function calculatorItem(calc: CalculatorDefinition, featured = false) {
+    const favourited = favouriteSlugs.includes(calc.slug.toLowerCase());
+    return (
+      <article key={calc.id} data-calculator-id={calc.id} className={featured ? "uk-feature-card" : "uk-directory-row"}>
+        <div className="min-w-0 flex-1">
+          {featured && <Badge variant="neutral">{calc.category}</Badge>}
+          <h3 className={featured ? "mt-2 text-lg font-bold text-[var(--uk-navy)]" : "font-semibold text-[var(--uk-navy)]"}>
+            <Link href={calculatorPath(calc.slug)} prefetch={false} aria-label={calc.name} className="uk-card-link">{calc.name}</Link>
+          </h3>
+          <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1 items-center text-sm text-slate-600">
+            {!featured && calc.subcategory && <span>{calc.subcategory}</span>}
+            {featured && calc.subcategory && <span>{calc.subcategory}</span>}
+            {calc.rulesSensitive && <span className="uk-year-label">2026/27</span>}
+          </div>
+        </div>
+        <button type="button" onClick={e => handleCardFavouriteToggle(e, calc.slug)} aria-label={favourited ? "Remove favourite" : "Add favourite"} aria-pressed={favourited} className="uk-favourite">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill={favourited ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/>
+          </svg>
+        </button>
+      </article>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-10 md:gap-12">
-      <div className="flex flex-col gap-6 rounded-2xl border border-slate-200/80 bg-white p-6 md:p-8 shadow-2xs">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-950">Calculators</h1>
-          <p className="text-slate-600 text-base max-w-3xl leading-relaxed">
-            Browse and search {liveCalculators.length} free UK calculators across {liveCategories.length} categories for tax, property, finance, investments and everyday calculations.
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-5">
-          {/* Search input bar */}
-          <div className="max-w-lg">
-            <Input
-              placeholder="Search calculators..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+    <div className="uk-home flex flex-col gap-9 md:gap-12">
+      <section aria-labelledby="uk-home-heading" className="uk-hero">
+        <h1 id="uk-home-heading" className="uk-hero-label">Calculators</h1>
+        <p className="uk-display">Clear, verifiable UK financial &amp; everyday calculations</p>
+        <p className="mx-auto max-w-2xl text-base leading-relaxed text-slate-600">
+          Browse and search {liveCalculators.length} free UK calculators across {liveCategories.length} categories for tax, property, finance, investments and everyday calculations.
+        </p>
+        <div className="uk-search-row">
+          <div className="uk-search-control flex-1 min-w-0"
+            onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setSuggestionsOpen(false); }}
+            onKeyDown={e => {
+              if (e.key === "Escape" && showSuggestions) {
+                e.preventDefault();
+                e.currentTarget.querySelector("input")?.focus();
+                setSuggestionsOpen(false);
+              }
+            }}>
+            <Input id="calculator-search" placeholder="Search calculators..." value={search}
+              onFocus={() => setSuggestionsOpen(true)}
+              onChange={e => { setSearch(e.target.value); setSuggestionsOpen(true); }}
               aria-label="Search calculators"
-            />
-          </div>
-
-          {/* View Mode Filters: All / Favourites / Recents */}
-          <div className="flex flex-wrap items-center gap-2 pt-1 border-b border-slate-100 pb-4">
-            <button
-              type="button"
-              onClick={() => setActiveFilterTab("all")}
-              aria-pressed={activeFilterTab === "all"}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                activeFilterTab === "all"
-                  ? "bg-slate-900 text-white shadow-xs"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200/80 hover:text-slate-950"
-              }`}
-            >
-              All Calculators
-            </button>
-
-            {favouriteSlugs.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setActiveFilterTab("favourites")}
-                aria-pressed={activeFilterTab === "favourites"}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  activeFilterTab === "favourites"
-                    ? "bg-amber-600 text-white shadow-xs"
-                    : "bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100/80"
-                }`}
-              >
-                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
-                </svg>
-                <span>Favourites ({favouriteSlugs.length})</span>
-              </button>
-            )}
-
-            {recentSlugs.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setActiveFilterTab("recents")}
-                aria-pressed={activeFilterTab === "recents"}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  activeFilterTab === "recents"
-                    ? "bg-slate-800 text-white shadow-xs"
-                    : "bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100/80"
-                }`}
-              >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="10" strokeWidth="2"/>
-                  <polyline points="12 6 12 12 16 14" strokeWidth="2"/>
-                </svg>
-                <span>Recently Used ({recentSlugs.length})</span>
-              </button>
+              aria-controls={showSuggestions ? "quick-search-suggestions" : undefined}
+              autoComplete="off" />
+            {showSuggestions && (
+              <div id="quick-search-suggestions" className="uk-search-suggestions" role="region" aria-label="Quick search suggestions">
+                <p className="uk-search-suggestion-heading">Matching calculators</p>
+                <ul>
+                  {suggestions.map(calc => (
+                    <li key={calc.id}>
+                      <Link href={calculatorPath(calc.slug)} prefetch={false} aria-label={`Open ${calc.name} directly`} className="uk-search-suggestion">
+                        <span className="min-w-0"><strong>{calc.name}</strong><small>{calc.category}</small></span>
+                        <span aria-hidden="true">→</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <a href="#calculator-directory" className="uk-search-all" onClick={() => setSuggestionsOpen(false)}>View all {filtered.length} matching {filtered.length === 1 ? "calculator" : "calculators"} <span aria-hidden="true">→</span></a>
+              </div>
             )}
           </div>
-
-          {/* Category Filter Pills */}
-          <div className="flex flex-wrap gap-2 items-center">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-700 mr-1">Category:</span>
-            <button
-              type="button"
-              onClick={() => setSelectedCategory("All")}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                selectedCategory === "All"
-                  ? "bg-slate-900 text-white shadow-xs"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200/80 hover:text-slate-950"
-              }`}
-            >
-              All {!search && activeFilterTab === "all" && `(${liveCalculators.length})`}
-            </button>
-            {liveCategories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${getCategoryFilterClass(cat, selectedCategory === cat)}`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+          <a href="#calculator-directory" className="uk-primary-action" onClick={() => setSuggestionsOpen(false)}>Browse directory <span aria-hidden="true">→</span></a>
         </div>
-      </div>
-
-      {/* Featured Calculators (Only shown when not searching/filtering) */}
-      {!isFiltering && featuredCalculators.length > 0 && (
-        <section aria-labelledby="featured-heading" className="flex flex-col gap-5">
-          <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
-            <h2 id="featured-heading" className="text-xl font-bold text-slate-950 tracking-tight">
-              Featured Calculators
-            </h2>
-            <span className="text-xs text-slate-600">
-              Popular UK calculators for tax, mortgages &amp; finance
-            </span>
+        {!isFiltering && (
+          <div className="flex flex-wrap justify-center items-center gap-x-2 gap-y-1 text-sm">
+            <span className="text-slate-600">Popular tools:</span>
+            {POPULAR_SUGGESTIONS.slice(0, 5).map(suggestion => <button key={suggestion} type="button" className="uk-text-button" onClick={() => setSearch(suggestion)}>{suggestion}</button>)}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
-            {featuredCalculators.map((calc) => {
-              const favourited = favouriteSlugs.includes(calc.slug.toLowerCase());
-              return (
-                <div key={calc.id} className="group block rounded-xl focus-within:ring-2 focus-within:ring-slate-900">
-<Card className="relative h-full border-slate-200/90 group-hover:border-slate-300 group-hover:shadow-sm transition-all duration-150 flex flex-col bg-white" data-calculator-id={calc.id}>
+        )}
+        {!isFiltering && recentCalculators.length > 0 && (
+          <div className="flex flex-wrap justify-center items-center gap-x-3 gap-y-1 text-sm">
+            <span className="text-slate-600">Recently used:</span>
+            {recentCalculators.map(calc => <Link key={calc.id} href={calculatorPath(calc.slug)} prefetch={false} className="uk-text-button">{calc.name}</Link>)}
+          </div>
+        )}
+      </section>
 
-                    <CardHeader className="px-6 py-4.5 pb-2 flex flex-row items-start justify-between gap-2">
-                      <CardTitle className="text-base font-semibold text-slate-900 group-hover:text-slate-950 transition-colors">
-<Link href={`/calculators/${calc.slug}`} className="before:absolute before:inset-0 before:z-0 focus:outline-none" aria-label={calc.name}>{calc.name}</Link>
-</CardTitle>
-                      <button
-                        type="button"
-                        onClick={(e) => handleCardFavouriteToggle(e, calc.slug)}
-                        aria-label={favourited ? "Remove favourite" : "Add favourite"}
-                        className="p-1 text-slate-400 hover:text-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded cursor-pointer z-10 relative pointer-events-auto"
-                      >
-                        <svg
-                          className={`w-4 h-4 ${favourited ? "text-amber-500 fill-amber-400" : "fill-none"}`}
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"
-                          />
-                        </svg>
-                      </button>
-                    </CardHeader>
-                    <CardContent className="px-6 py-5 pt-0 flex-1 flex flex-col justify-end gap-3">
-                      <div className="flex flex-wrap gap-2 mt-auto">
-                        <Badge>{calc.category}</Badge>
-                        {calc.subcategory && (
-                          <Badge variant="outline">{calc.subcategory}</Badge>
-                        )}
-                        {calc.rulesSensitive && (
-                          <Badge variant="outline">2026/27</Badge>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-              );
-            })}
+      {!isFiltering && featuredCalculators.length > 0 && (
+        <section aria-labelledby="featured-heading" className="flex flex-col gap-4">
+          <div className="uk-section-heading">
+            <div><h2 id="featured-heading">Featured Calculators</h2><p>Popular UK calculators for tax, mortgages &amp; finance</p></div>
+            <a href="#calculator-directory" className="uk-secondary-action">View all {liveCalculators.length} calculators <span aria-hidden="true">→</span></a>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">{featuredCalculators.slice(0, 6).map(calc => calculatorItem(calc, true))}</div>
+          {featuredCalculators.length > 6 && (
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              {featuredCalculators.slice(6).map(calc => <Link key={calc.id} href={calculatorPath(calc.slug)} prefetch={false} className="uk-text-button">{calc.name}</Link>)}
+            </div>
+          )}
+        </section>
+      )}
+
+      {!isFiltering && (
+        <section aria-labelledby="category-heading" className="flex flex-col gap-4">
+          <div className="uk-section-heading"><div><h2 id="category-heading">Browse by Category</h2><p>Explore all {liveCategories.length} specialist and everyday disciplines.</p></div><a href="#calculator-directory" className="uk-secondary-action">Full directory <span aria-hidden="true">→</span></a></div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {categories.map(category => (
+              <Link key={category} href={categoryPath(category)} aria-label={category} prefetch={false} className="uk-category-tile">
+                <span className="uk-category-mark" aria-hidden="true">{category === "UK Tax & Salary" ? "£" : category === "Maths & Algebra" ? "∑" : category === "Statistics & Data" ? "σ" : category === "Date & Time" ? "◷" : category === "Geometry" ? "△" : "↗"}</span>
+                <span className="flex-1 min-w-0 font-semibold">{category}</span>
+                <span className="uk-category-count" aria-hidden="true">{categoryCounts.get(category)}</span>
+              </Link>
+            ))}
           </div>
         </section>
       )}
 
-      {/* Main Filtered Calculators Section */}
-      <section aria-labelledby="all-calculators-heading" className="flex flex-col gap-5">
-        <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
-          <h2 id="all-calculators-heading" className="text-xl font-bold text-slate-950 tracking-tight">
-            {activeFilterTab === "favourites"
-              ? "Favourite Calculators"
-              : activeFilterTab === "recents"
-              ? "Recently Used Calculators"
-              : isFiltering
-              ? "Matching Calculators"
-              : "All Calculators"}
-          </h2>
-          <span className="text-xs font-semibold text-slate-600" aria-live="polite">
-            Showing {filtered.length} {filtered.length === 1 ? "tool" : "tools"}
-          </span>
+      <section id="calculator-directory" aria-labelledby="all-calculators-heading" className="flex flex-col gap-4 scroll-mt-24">
+        <div className="uk-section-heading">
+          <div>
+            <h2 id="all-calculators-heading">{activeFilterTab === "favourites" ? "Favourite Calculators" : activeFilterTab === "recents" ? "Recently Used Calculators" : isFiltering ? "Matching Calculators" : "All Calculators"}</h2>
+            <p>Calculator directory</p>
+          </div>
+          <span className="text-sm font-semibold text-slate-600" aria-live="polite">Showing {filtered.length} {filtered.length === 1 ? "tool" : "tools"}</span>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
-          {filtered.map(calc => {
-            const favourited = favouriteSlugs.includes(calc.slug.toLowerCase());
-            return (
-              <div key={calc.id} className="group block rounded-xl focus-within:ring-2 focus-within:ring-slate-900">
-<Card className="relative h-full border-slate-200/90 group-hover:border-slate-300 group-hover:shadow-sm transition-all duration-150 flex flex-col bg-white" data-calculator-id={calc.id}>
-
-                  <CardHeader className="px-6 py-4.5 pb-2 flex flex-row items-start justify-between gap-2">
-                    <CardTitle className="text-base font-semibold text-slate-900 group-hover:text-slate-950 transition-colors">
-<Link href={`/calculators/${calc.slug}`} className="before:absolute before:inset-0 before:z-0 focus:outline-none" aria-label={calc.name}>{calc.name}</Link>
-</CardTitle>
-                    <button
-                      type="button"
-                      onClick={(e) => handleCardFavouriteToggle(e, calc.slug)}
-                      aria-label={favourited ? "Remove favourite" : "Add favourite"}
-                      className="p-1 text-slate-400 hover:text-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded cursor-pointer z-10 relative pointer-events-auto"
-                    >
-                      <svg
-                        className={`w-4 h-4 ${favourited ? "text-amber-500 fill-amber-400" : "fill-none"}`}
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"
-                        />
-                      </svg>
-                    </button>
-                  </CardHeader>
-                  <CardContent className="px-6 py-5 pt-0 flex-1 flex flex-col justify-end gap-3">
-                    <div className="flex flex-wrap gap-2 mt-auto">
-                      <Badge variant="neutral">{calc.category}</Badge>
-                      {calc.subcategory && (
-                        <Badge variant="outline">{calc.subcategory}</Badge>
-                      )}
-                      {calc.rulesSensitive && (
-                        <Badge variant="outline">2026/27</Badge>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
+        <div className="uk-directory-controls">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Calculator view">
+            <button type="button" onClick={() => setActiveFilterTab("all")} aria-pressed={activeFilterTab === "all"} className="uk-filter">All Calculators</button>
+            {favouriteSlugs.length > 0 && <button type="button" onClick={() => setActiveFilterTab("favourites")} aria-pressed={activeFilterTab === "favourites"} className="uk-filter">Favourites ({favouriteSlugs.length})</button>}
+            {recentSlugs.length > 0 && <button type="button" onClick={() => setActiveFilterTab("recents")} aria-pressed={activeFilterTab === "recents"} className="uk-filter">Recently Used ({recentSlugs.length})</button>}
+          </div>
+          <label className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-700">
+            Category:
+            <select aria-label="Filter by category" value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)} className="uk-category-select">
+              <option value="All">All categories</option>
+              {liveCategories.map(category => <option key={category} value={category}>{category}</option>)}
+            </select>
+          </label>
+          {isFiltering && filtered.length > 0 && <button type="button" className="uk-text-button" onClick={handleResetFilters}>Clear filters</button>}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          {groups.map(([category, items]) => (
+            <section key={category} className="uk-directory-group" aria-label={category}>
+              <div className="uk-directory-group-heading">
+                <h3>{category}</h3><span>{items.length} {items.length === 1 ? "tool" : "tools"}</span>
               </div>
-            );
-          })}
-
+              <div>{items.map(calc => calculatorItem(calc))}</div>
+            </section>
+          ))}
           {filtered.length === 0 && (
-            <div className="col-span-full py-16 px-6 text-center bg-white border border-slate-200/80 rounded-2xl shadow-2xs flex flex-col items-center gap-5">
-              <div>
-                <p className="text-slate-800 font-semibold text-base mb-1.5">
-                  No calculators found matching &quot;{search}&quot;{selectedCategory !== "All" && ` in ${selectedCategory}`}.
-                </p>
-                <p className="text-sm text-slate-600">
-                  Try checking your spelling or search using keywords like &quot;PAYE&quot;, &quot;SDLT&quot;, or &quot;Pension&quot;.
-                </p>
-              </div>
-
-              {/* Suggestions */}
-              <div className="flex flex-wrap items-center justify-center gap-2 max-w-md">
-                <span className="text-xs font-semibold text-slate-700 mr-1">Popular:</span>
-                {POPULAR_SUGGESTIONS.map(sug => (
-                  <button
-                    key={sug}
-                    type="button"
-                    onClick={() => { setSearch(sug); setSelectedCategory("All"); setActiveFilterTab("all"); }}
-                    className="px-3 py-1 bg-slate-100 border border-slate-200/80 rounded-full text-xs font-medium text-slate-700 hover:bg-slate-200/80 hover:text-slate-950 transition-colors cursor-pointer"
-                  >
-                    {sug}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="mt-2 px-5 py-2.5 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 transition-colors shadow-2xs cursor-pointer"
-              >
-                Reset Search &amp; Filters
-              </button>
+            <div className="col-span-full py-12 px-5 text-center bg-white border border-slate-200 rounded-xl flex flex-col items-center gap-5">
+              <div><p className="font-semibold text-slate-800">No calculators found matching &quot;{search}&quot;{selectedCategory !== "All" && ` in ${selectedCategory}`}.</p><p className="mt-2 text-sm text-slate-600">Try checking your spelling or search using keywords like &quot;PAYE&quot;, &quot;SDLT&quot;, or &quot;Pension&quot;.</p></div>
+              <div className="flex flex-wrap items-center justify-center gap-2"><span className="text-sm font-semibold">Popular:</span>{POPULAR_SUGGESTIONS.map(sug => <button key={sug} type="button" className="uk-filter" onClick={() => { setSearch(sug); setSelectedCategory("All"); setActiveFilterTab("all"); }}>{sug}</button>)}</div>
+              <button type="button" onClick={handleResetFilters} className="uk-primary-action">Reset Search &amp; Filters</button>
             </div>
           )}
         </div>

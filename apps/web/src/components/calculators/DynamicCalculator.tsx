@@ -14,6 +14,7 @@ import { formatOutputLabel } from "@/lib/outputLabels";
 import { getLiveCalculator } from "@/lib/calculators";
 import { generateResultSummaryText } from "@/lib/exportUtils";
 import { ResultActions } from "./ResultActions";
+import { ResultComposition } from "./ResultComposition";
 import { trackCalculatorView, trackCalculationCompleted } from "@/lib/analytics";
 
 export type { FieldDef };
@@ -236,10 +237,15 @@ export function DynamicCalculator({
   }, [result, calculatorId, calculatorName, calculatorSlug, rulesSensitive, inputs, visibleFields, outputs, primaryResult, formatOutput]);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-      <Card>
-        <CardHeader>
+    <div className="uk-calculator-grid">
+      <Card className="uk-input-panel">
+        <CardHeader className="flex items-center justify-between gap-2">
           <CardTitle>Inputs</CardTitle>
+          <button type="button" className="uk-text-button text-sm" onClick={() => {
+            const initial: Inputs = {};
+            for (const field of fields) if (field.defaultValue !== undefined) initial[field.name] = field.defaultValue;
+            setInputs(initial); setResult(null); setError(null); setIsDirty(false);
+          }}>Reset inputs</button>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleCalculate} className="flex flex-col gap-4">
@@ -269,7 +275,7 @@ export function DynamicCalculator({
                             id={controlId}
                             name={field.name}
                             aria-describedby={helpId}
-                            className="flex h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-2xs focus:outline-none focus:ring-2 focus:ring-slate-900 transition-colors"
+                            className="flex h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-2xs focus:outline-none focus:ring-2 focus:ring-slate-900 transition-colors"
                             value={inputs[field.name] ?? ""}
                             onChange={e => updateField(field.name, e.target.value)}
                           >
@@ -306,7 +312,7 @@ export function DynamicCalculator({
             ))}
             <button
               type="submit"
-              className="mt-4 bg-slate-900 text-white rounded-lg h-10 px-5 font-medium hover:bg-slate-800 transition-colors shadow-2xs cursor-pointer"
+              className="uk-primary-action mt-2 w-full"
             >
               Calculate
             </button>
@@ -319,7 +325,7 @@ export function DynamicCalculator({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="uk-result-panel">
         <CardHeader>
           <CardTitle>Results</CardTitle>
         </CardHeader>
@@ -328,7 +334,7 @@ export function DynamicCalculator({
               rather than leaving screen-reader users to discover the change. */}
           <div aria-live="polite" aria-atomic="false" id="results-container" ref={resultsRef}>
           {!result || isDirty ? (
-            <p className="text-slate-600 italic">Enter values and calculate to see results.</p>
+            <div className="uk-empty-result"><p className="font-semibold text-slate-800">Your estimate will appear here</p><p className="text-slate-600 mt-2">Enter values and calculate to see results.</p></div>
           ) : (
             <div className="flex flex-col gap-4">
               {result.rulesetId && (
@@ -352,12 +358,12 @@ export function DynamicCalculator({
                       .map(r => (
                         <div
                           key={r.key}
-                          className="flex flex-col gap-1 rounded-xl border border-slate-200/90 bg-slate-50/80 p-3.5 shadow-2xs min-w-0"
+                          className="uk-result-tile flex flex-col gap-1 min-w-0"
                         >
                           <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">{r.label}</span>
                           <span
                             data-output-key={r.key}
-                            className="text-xl font-bold text-slate-950 break-words"
+                            className="uk-result-number break-words"
                           >
                             {formatOutput(r.key, outputs[r.key])}
                           </span>
@@ -370,18 +376,20 @@ export function DynamicCalculator({
                 </section>
               )}
 
+              <ResultComposition calculatorId={calculatorId} outputs={outputs} />
+
               <div className="grid grid-cols-1 gap-2" data-testid="detail-results">
                 {detailEntries.map(([k, v]) => (
                   <div
                     key={k}
-                    className="flex justify-between items-center gap-3 py-2.5 border-b border-slate-100 last:border-0 min-w-0"
+                    className="flex flex-wrap justify-between items-center gap-3 py-2.5 border-b border-slate-100 last:border-0 min-w-0"
                   >
                     <span className="text-sm font-medium text-slate-600">
                       {formatOutputLabel(k)}
                     </span>
                     <span
                       data-output-key={k}
-                      className="text-lg font-semibold text-slate-900 text-right break-words"
+                      className="uk-detail-value text-right break-words min-w-0"
                     >
                       {formatOutput(k, v)}
                     </span>
