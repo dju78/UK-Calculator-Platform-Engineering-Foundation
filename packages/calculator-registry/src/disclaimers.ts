@@ -45,6 +45,21 @@ export function getCalculatorDisclaimer(ctx: DisclaimerResolutionContext = {}): 
   // 1. EXACT OVERRIDES & SPECIALIST HIGH-RISK FAMILIES
   // -------------------------------------------------------------------------
 
+  if (id === "MAT-006") {
+    return {
+      body: "For arithmetic practice and education. The fraction result is simplified; decimal values may be rounded.",
+      professional: "maths teacher",
+      family: "general_educational"
+    };
+  }
+  if (id === "DAT-009") {
+    return {
+      body: "Hours and gross pay are estimates based on the times, unpaid breaks and pay rules you enter. Check your employer’s timesheet and payroll records before relying on the figure.",
+      professional: "payroll department",
+      family: "general_educational"
+    };
+  }
+
   // Pregnancy & Fertility (Midwife / Obstetrician)
   if (
     id === "HLT-019" || id === "HLT-020" || id === "HLT-021" || id === "HLT-022" ||

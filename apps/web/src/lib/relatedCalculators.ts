@@ -49,6 +49,10 @@ export const CURATED_RELATED: Record<string, string[]> = {
   "FIN-009": ["FIN-011", "FIN-001", "FIN-002", "FIN-013"],
   "FIN-011": ["FIN-009", "FIN-001", "FIN-002", "FIN-013"],
 
+  // Weekly time card and fraction arithmetic journeys.
+  "DAT-009": ["DAT-007", "DAT-006", "DAT-005", "TAX-003"],
+  "MAT-006": ["MAT-005", "MAT-003", "MAT-002", "MAT-001"],
+
   // 7. Automotive & Journey Expenses User Journey
   "AUT-001": ["AUT-002", "AUT-003", "CON-001", "FIN-001"],
   "AUT-006": ["AUT-007", "AUT-008", "CON-007", "CON-008"],

@@ -118,3 +118,7 @@ declare module "*/dist/packages/governance/src/index.js" {
     snapshot?: VerificationSnapshot
   ): string;
 }
+
+declare module "*/dist/packages/calculation-engine/src/math/fractions.js" {
+  export function fractionCalculation(inputs: { a: string; b: string; op: string }): { fraction: string; decimal: number; steps: string[] };
+}
