@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { Header } from "@/components/layout/Header";
-import { Sidebar } from "@/components/layout/Sidebar";
 import { Footer } from "@/components/layout/Footer";
 import { ConsentBanner } from "@/components/layout/ConsentBanner";
 import {
@@ -71,15 +70,14 @@ export function AppShell({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="uk-shell flex min-h-screen flex-col text-slate-900">
       <Header />
-      <div className="container mx-auto flex-1 items-start md:grid md:grid-cols-[260px_minmax(0,1fr)]">
-        <Sidebar categories={categories} />
-        <main className="flex w-full flex-col overflow-hidden px-4 py-4 md:py-8 md:px-8 lg:px-10">
+      <div className="uk-container flex-1">
+        <main id="main-content" className="flex w-full min-w-0 flex-col py-5 md:py-8">
           {children}
         </main>
       </div>
-      <Footer />
+      <Footer categories={pathname === "/" ? [] : categories} />
       <ConsentBanner />
     </div>
   );

@@ -230,7 +230,7 @@ test.describe("Phase 5 Utility: Mobile Viewports & Responsive UX", () => {
 test.describe("Phase 5 Utility: Mobile Category Navigation", () => {
   const viewports = [320, 375, 390, 430, 768];
   for (const width of viewports) {
-    test(`does not push main content below a full viewport sidebar at ${width}px`, async ({ page }) => {
+    test(`keeps the calculation form and compact navigation above the fold at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       const response = await page.goto("/calculators/uk-income-tax-calculator");
       expect(response?.status()).toBe(200);
@@ -238,15 +238,15 @@ test.describe("Phase 5 Utility: Mobile Category Navigation", () => {
       const form = page.locator("form").first();
       const box = await form.boundingBox();
       
-      if (width < 768) {
-        const aside = page.locator("aside").first();
-        const asideBox = await aside.boundingBox();
-        expect(asideBox).not.toBeNull();
-        expect(asideBox!.height).toBeLessThan(800);
-
-        expect(box).not.toBeNull();
-        expect(box!.y).toBeLessThan(800);
-      }
+      const navigation = page.getByRole("navigation", { name: "Main Navigation" });
+      await expect(navigation).toBeVisible();
+      const headerBox = await page.getByRole("banner").boundingBox();
+      expect(headerBox).not.toBeNull();
+      expect(headerBox!.height).toBeLessThan(800);
+      expect(box).not.toBeNull();
+      expect(box!.y).toBeLessThan(800);
+      // Category browsing remains reachable via the compact persistent header.
+      await expect(navigation.getByRole("link", { name: "Browse", exact: true })).toHaveAttribute("href", "/#calculator-directory");
     });
   }
 });

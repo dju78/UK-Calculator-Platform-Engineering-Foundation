@@ -3,6 +3,11 @@ import { AppShell } from "@/components/layout/AppShell";
 import { CloudflareAnalytics } from "@/components/analytics/CloudflareAnalytics";
 import { liveCategories } from "@/lib/calculators";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import "@fontsource/gelasio/latin-600.css";
+import "@fontsource/gelasio/latin-700.css";
+import "@fontsource/pt-sans/latin-400.css";
+import "@fontsource/pt-sans/latin-700.css";
+import "@fontsource/spline-sans-mono/latin-500.css";
 import "./globals.css";
 
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;

@@ -11,6 +11,9 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource/gelasio": "6.0.2",
+    "@fontsource/pt-sans": "6.0.0",
+    "@fontsource/spline-sans-mono": "6.0.2",
     "next": "16.3.2",
     "react": "19.2.8",
     "react-dom": "19.2.8"
