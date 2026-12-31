@@ -158,5 +158,37 @@
     "specFile": "docs/specs/wave3/PEN-011.md",
     "implementationStatus": "implemented",
     "jurisdiction": "UK"
+  },
+  {
+    "id": "TAX-022",
+    "name": "Making Tax Digital for Income Tax Calculator",
+    "slug": "making-tax-digital-income-tax-calculator",
+    "category": "UK Tax & Salary",
+    "subcategory": "Self-Employment",
+    "version": "0.1.0",
+    "status": "verified",
+    "launchWave": "Wave 3",
+    "rulesSensitive": true,
+    "risk": "high",
+    "benchmarkCount": 7,
+    "specFile": "docs/specs/wave3/TAX-022.md",
+    "implementationStatus": "implemented",
+    "jurisdiction": "UK"
+  },
+  {
+    "id": "TAX-023",
+    "name": "Trading Allowance Calculator",
+    "slug": "trading-allowance-calculator",
+    "category": "UK Tax & Salary",
+    "subcategory": "Self-Employment",
+    "version": "0.1.0",
+    "status": "verified",
+    "launchWave": "Wave 3",
+    "rulesSensitive": true,
+    "risk": "high",
+    "benchmarkCount": 7,
+    "specFile": "docs/specs/wave3/TAX-023.md",
+    "implementationStatus": "implemented",
+    "jurisdiction": "UK"
   }
 ]

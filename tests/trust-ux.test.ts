@@ -80,9 +80,9 @@ describe("Professionalisation Phase 1: Trust, UX and Public Credibility", () => 
     }
   });
 
-  test("4. Homepage calculator count is dynamically derived and matches 253", () => {
+  test("4. Homepage calculator count is dynamically derived and matches 255", () => {
     const totalCalculators = calculatorRegistry.length;
-    assert.equal(totalCalculators, 253, "Registry must contain 253 calculators");
+    assert.equal(totalCalculators, 255, "Registry must contain 255 calculators");
 
     const homePath = path.join(rootDir, "apps/web/src/app/page.tsx");
     const homeContent = fs.readFileSync(homePath, "utf8");
@@ -167,7 +167,7 @@ describe("Professionalisation Phase 1: Trust, UX and Public Credibility", () => 
     }
   });
 
-  test("9. All 253 calculators resolve valid professional disclaimers", () => {
+  test("9. All 255 calculators resolve valid professional disclaimers", () => {
     for (const calc of calculatorRegistry) {
       const disclaimer = getCalculatorDisclaimer({
         id: calc.id,

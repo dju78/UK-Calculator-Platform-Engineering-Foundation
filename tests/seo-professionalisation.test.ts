@@ -41,9 +41,9 @@ describe("Professionalisation Phase 3: SEO, Discoverability and Information Arch
   const liveCalcs = publishedRegistry(implemented);
   const liveCategories = Array.from(new Set(liveCalcs.map((c: any) => c.category))).sort();
 
-  test("1. Registry and Category Information Architecture (253 calculators, 19 categories)", () => {
-    assert.equal(calculatorRegistry.length, 253, "Full registry must contain exactly 253 calculators");
-    assert.equal(liveCalcs.length, 253, "Live calculators must equal 253");
+  test("1. Registry and Category Information Architecture (255 calculators, 19 categories)", () => {
+    assert.equal(calculatorRegistry.length, 255, "Full registry must contain exactly 255 calculators");
+    assert.equal(liveCalcs.length, 255, "Live calculators must equal 255");
     assert.equal(liveCategories.length, 19, "Live categories must equal exactly 19");
 
     for (const cat of liveCategories) {
@@ -81,10 +81,10 @@ describe("Professionalisation Phase 3: SEO, Discoverability and Information Arch
     }
 
     assert.equal(duplicateSlugs.length, 0, `Duplicate slugs found: ${duplicateSlugs.join(", ")}`);
-    assert.equal(slugSet.size, 253, "Must have exactly 253 unique calculator slugs");
+    assert.equal(slugSet.size, 255, "Must have exactly 255 unique calculator slugs");
   });
 
-  test("3. Calculator Metadata Quality and Canonical Matching (253 metadata sets)", () => {
+  test("3. Calculator Metadata Quality and Canonical Matching (255 metadata sets)", () => {
     const titleSet = new Set<string>();
     const duplicateTitles: string[] = [];
     const missingTitles: string[] = [];
@@ -133,7 +133,7 @@ describe("Professionalisation Phase 3: SEO, Discoverability and Information Arch
     assert.ok(relatedCalcsTs.includes("CURATED_RELATED"), "Must declare Phase 2 CURATED_RELATED hook");
   });
 
-  test("6. Sitemap Architecture (277 total URLs: 1 home + 253 calculators + 19 categories + 4 legal)", () => {
+  test("6. Sitemap Architecture (279 total URLs: 1 home + 255 calculators + 19 categories + 4 legal)", () => {
     const sitemapTs = fs.readFileSync(path.join(rootDir, "apps/web/src/app/sitemap.ts"), "utf8");
     assert.ok(sitemapTs.includes("liveCalculators.map"), "Sitemap must map over calculators");
     assert.ok(sitemapTs.includes("categories ="), "Sitemap must generate categories");
@@ -143,7 +143,7 @@ describe("Professionalisation Phase 3: SEO, Discoverability and Information Arch
     assert.ok(sitemapTs.includes("/terms"), "Sitemap must include terms");
 
     const expectedCount = 1 + liveCalcs.length + liveCategories.length + 4;
-    assert.equal(expectedCount, 277, "Expected sitemap entries must equal 277");
+    assert.equal(expectedCount, 279, "Expected sitemap entries must equal 279");
   });
 
   test("7. Robots and Indexability Configuration", () => {

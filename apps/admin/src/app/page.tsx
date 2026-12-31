@@ -124,7 +124,7 @@ export default async function OverviewPage() {
             <MetricCard
               label="Sitemap Coverage"
               value={`${seoOverview.sitemapEntryCount} Entries`}
-              subtext="All 253 calculators + 19 categories"
+              subtext="All 255 calculators + 19 categories"
               source="sitemap.xml (derived)"
             />
             <MetricCard

@@ -179,7 +179,7 @@ test.describe("Phase 5 Utility: Search Aliases & Browser Navigation", () => {
     await expect(resetBtn).toBeVisible();
     await resetBtn.click();
 
-    await expect(page.getByText("Showing 253 tools")).toBeVisible();
+    await expect(page.getByText("Showing 255 tools")).toBeVisible();
   });
 });
 

@@ -15,6 +15,14 @@ export interface SearchAliasEntry {
 export const SEARCH_ALIASES: SearchAliasEntry[] = [
   // UK Tax & Salary
   {
+    keywords: ["mtd", "making tax digital", "mtd itsa", "quarterly update", "quarterly updates", "landlord tax"],
+    calculatorIds: ["TAX-022", "TAX-016"]
+  },
+  {
+    keywords: ["trading allowance", "side hustle", "side hustle tax", "side income", "£3,000 allowance", "£1,000 allowance"],
+    calculatorIds: ["TAX-023", "TAX-016"]
+  },
+  {
     keywords: ["paye", "tax", "income tax", "wage", "take home", "takehome", "net pay", "salary calculator"],
     calculatorIds: ["TAX-001", "TAX-002", "TAX-003"]
   },

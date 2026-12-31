@@ -22,6 +22,30 @@ import type { PlatformUpdate } from "./types.js";
  */
 export const PLATFORM_UPDATES: PlatformUpdate[] = [
   {
+    date: "2026-12-25",
+    title: "Making Tax Digital and trading allowance calculators added",
+    summary:
+      "Two calculators cover rules that change on 6 April 2027. One shows whether and when a sole trader or landlord must use Making Tax Digital for Income Tax. The other compares the trading allowance with actual expenses, for the current £1,000 allowance and the £3,000 allowance announced at Budget 2026, which still depends on the Finance Bill.",
+    category: "New calculators",
+    affectedCalculators: ["TAX-022", "TAX-023"],
+  },
+  {
+    date: "2026-12-25",
+    title: "Percentage entry corrected on 12 calculators",
+    summary:
+      "Some fee, rate, growth and vacancy boxes were labelled as percentages but expected a decimal, so typing 0.5 for a 0.5% fee was treated as 50%. The boxes now accept ordinary percentages. Results shown for the original default values were correct and have not changed. If you typed your own percentage into one of these boxes before this date, please run the calculation again.",
+    category: "Trust and transparency",
+    affectedCalculators: ["PEN-001", "PEN-002", "INV-001", "INV-003", "INV-006", "INV-007", "INV-014", "INV-015", "ISA-001", "PRO-016", "PRO-018", "PRO-019"],
+  },
+  {
+    date: "2026-12-25",
+    title: "Search descriptions corrected on salary, income tax and pension pages",
+    summary:
+      "The search descriptions of the salary, income tax and pension growth calculators mentioned deductions or results those pages do not include. They now describe only what each calculator does. No calculation changed.",
+    category: "Trust and transparency",
+    affectedCalculators: ["TAX-001", "TAX-002", "PEN-001"],
+  },
+  {
     date: "2026-08-26",
     title: "Governance, editorial policy and source transparency published",
     summary:

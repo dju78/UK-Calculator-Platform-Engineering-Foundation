@@ -171,8 +171,8 @@ test("Wave 2 is complete and every verified calculator carries its full evidence
     assert.deepStrictEqual(missing, []);
   });
 
-  await t.test("the whole platform is 253 calculators", () => {
-    assert.strictEqual(calculatorRegistry.length, 253);
+  await t.test("the whole platform is 255 calculators", () => {
+    assert.strictEqual(calculatorRegistry.length, 255);
   });
 });
 
@@ -209,8 +209,8 @@ test("Wave 3 is complete and every verified calculator carries its full evidence
 
   const implemented = new Set(implementedCalculatorIds());
 
-  await t.test("the registry holds exactly 10 Wave 3 calculators", () => {
-    assert.strictEqual(wave3Registry.length, 10);
+  await t.test("the registry holds exactly 12 Wave 3 calculators", () => {
+    assert.strictEqual(wave3Registry.length, 12);
   });
 
   await t.test("no duplicate IDs or slugs across all three waves", () => {

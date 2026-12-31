@@ -8,4 +8,6 @@ export * from "./sipp-vs-isa.js";
 export * from "./gia-tax.js";
 export * from "./hicbc.js";
 export * from "./fire.js";
+export * from "./mtd-income-tax.js";
+export * from "./trading-allowance.js";
 export * from "./handlers.js";

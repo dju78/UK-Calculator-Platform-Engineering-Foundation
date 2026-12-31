@@ -61,12 +61,25 @@ export default function ForOrganisationsPage() {
           <li><strong>White-Label Integration:</strong> Styled tools matching your corporate identity and brand guidelines.</li>
         </ul>
 
-        <h2>3. Editorial Integrity & Independence</h2>
+        <h2>3. Branded Calculators for Your Clients</h2>
+        <p>
+          Jomovate Digital Labs can adapt a calculator to carry your own name, colours and wording, so your clients can use it on your website. Examples include:
+        </p>
+        <ul>
+          <li><strong>Accountants and bookkeepers:</strong> Making Tax Digital start dates, the trading allowance, self-employment tax and VAT.</li>
+          <li><strong>Mortgage brokers:</strong> monthly repayments, affordability, overpayments and Stamp Duty Land Tax.</li>
+          <li><strong>Letting and estate agents:</strong> rental yield, buy-to-let costs and Stamp Duty Land Tax.</li>
+        </ul>
+        <p>
+          Tell us which calculator you have in mind and who will use it, and we will reply by email.
+        </p>
+
+        <h2>4. Editorial Integrity & Independence</h2>
         <p>
           All calculations on our platform operate under strict editorial and mathematical independence. We do not alter calculation outputs, formulas, or assumptions to promote commercial products or sponsors.
         </p>
 
-        <h2>4. Get in Touch</h2>
+        <h2>5. Get in Touch</h2>
         <p>
           Interested in using or adapting a calculator for your organisation? We would be pleased to discuss your requirements.
         </p>

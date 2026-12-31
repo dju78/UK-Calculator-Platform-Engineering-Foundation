@@ -41,12 +41,12 @@ test("SEO Content Quality, Search Intent & Organic Ranking Suite", async (t: any
     assert.ok(stdMeta.description.length > 30);
   });
 
-  await t.test("Full Platform Metadata Uniqueness: all 253 calculators resolve unique titles, descriptions, and canonical paths via production code", () => {
+  await t.test("Full Platform Metadata Uniqueness: all 255 calculators resolve unique titles, descriptions, and canonical paths via production code", () => {
     const titles = new Set<string>();
     const descriptions = new Set<string>();
     const canonicals = new Set<string>();
 
-    assert.strictEqual(calculatorRegistry.length, 253, "Must test all 253 calculators");
+    assert.strictEqual(calculatorRegistry.length, 255, "Must test all 255 calculators");
 
     for (const calc of calculatorRegistry) {
       const meta = getCalculatorSEOMetadata(calc);
@@ -78,13 +78,13 @@ test("SEO Content Quality, Search Intent & Organic Ranking Suite", async (t: any
       }
     }
 
-    assert.strictEqual(titles.size, 253, "All 253 calculators must have unique titles");
-    assert.strictEqual(descriptions.size, 253, "All 253 calculators must have unique meta descriptions");
-    assert.strictEqual(canonicals.size, 253, "All 253 calculators must have unique canonical paths");
+    assert.strictEqual(titles.size, 255, "All 255 calculators must have unique titles");
+    assert.strictEqual(descriptions.size, 255, "All 255 calculators must have unique meta descriptions");
+    assert.strictEqual(canonicals.size, 255, "All 255 calculators must have unique canonical paths");
   });
 
-  await t.test("Content Depth & Guides: all 40 authored guides contain comprehensive E-E-A-T and methodology sections", () => {
-    assert.strictEqual(allGuides.length, 40, "Must maintain 40 comprehensive calculator guides");
+  await t.test("Content Depth & Guides: all 43 authored guides contain comprehensive E-E-A-T and methodology sections", () => {
+    assert.strictEqual(allGuides.length, 43, "Must maintain 43 comprehensive calculator guides");
 
     for (const guide of allGuides) {
       assert.ok(guide.title, `Guide ${guide.calculatorId} must have title`);

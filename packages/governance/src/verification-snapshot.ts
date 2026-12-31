@@ -30,13 +30,13 @@ export interface VerificationSnapshot {
 }
 
 export const VERIFICATION_SNAPSHOT: VerificationSnapshot = {
-  date: "2026-08-26",
-  calculators: 253,
+  date: "2026-12-25",
+  calculators: 255,
   categories: 19,
-  referenceBenchmarkCases: 1489,
-  unitAndContentTests: 1057,
-  browserChecks: 1669,
-  publishedGuides: 40,
+  referenceBenchmarkCases: 1503,
+  unitAndContentTests: 1228,
+  browserChecks: 1722,
+  publishedGuides: 43,
 };
 
 /** The snapshot date rendered for a British reader, e.g. "26 August 2026". */

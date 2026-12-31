@@ -1126,5 +1126,345 @@
       "ruleset": "None",
       "derivation": "Target £2,285,714. £60k/yr savings at 4.5% reaches target in 20.33 years."
     }
+  ],
+  "TAX-022": [
+    {
+      "scenario": "Sole trader over £50,000 in 2024/25",
+      "inputs": {
+        "self_employment_2024_25": 52000,
+        "property_2024_25": 0,
+        "self_employment_2025_26": 40000,
+        "property_2025_26": 0,
+        "self_employment_2026_27": 40000,
+        "property_2026_27": 0,
+        "self_employed_businesses": 1
+      },
+      "expected": {
+        "qualifying_income_2024_25": 52000,
+        "qualifying_income_2025_26": 40000,
+        "qualifying_income_2026_27": 40000,
+        "required": "Yes",
+        "start_date": "6 April 2026",
+        "deciding_tax_year": "2024/25",
+        "first_quarterly_deadline": "7 August 2026",
+        "quarterly_updates_per_year": 4
+      },
+      "tolerance": "exact",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "£52,000 > £50,000, so the first phase applies. One source x 4."
+    },
+    {
+      "scenario": "Trade and rent combine to pass £30,000",
+      "inputs": {
+        "self_employment_2024_25": 28000,
+        "property_2024_25": 0,
+        "self_employment_2025_26": 24000,
+        "property_2025_26": 9000,
+        "self_employment_2026_27": 25000,
+        "property_2026_27": 9000,
+        "self_employed_businesses": 1
+      },
+      "expected": {
+        "qualifying_income_2024_25": 28000,
+        "qualifying_income_2025_26": 33000,
+        "qualifying_income_2026_27": 34000,
+        "required": "Yes",
+        "start_date": "6 April 2027",
+        "deciding_tax_year": "2025/26",
+        "first_quarterly_deadline": "7 August 2027",
+        "quarterly_updates_per_year": 8
+      },
+      "tolerance": "exact",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "£28,000 fails £50,000. £24,000 + £9,000 = £33,000 > £30,000. Two sources x 4."
+    },
+    {
+      "scenario": "Landlord over £20,000 only",
+      "inputs": {
+        "self_employment_2024_25": 0,
+        "property_2024_25": 18000,
+        "self_employment_2025_26": 0,
+        "property_2025_26": 19500,
+        "self_employment_2026_27": 0,
+        "property_2026_27": 21000,
+        "self_employed_businesses": 1
+      },
+      "expected": {
+        "qualifying_income_2024_25": 18000,
+        "qualifying_income_2025_26": 19500,
+        "qualifying_income_2026_27": 21000,
+        "required": "Yes",
+        "start_date": "6 April 2028",
+        "deciding_tax_year": "2026/27",
+        "first_quarterly_deadline": "7 August 2028",
+        "quarterly_updates_per_year": 4
+      },
+      "tolerance": "exact",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "£21,000 > £20,000 in 2026/27 only. One source x 4."
+    },
+    {
+      "scenario": "Exactly on every threshold is not over it",
+      "inputs": {
+        "self_employment_2024_25": 50000,
+        "property_2024_25": 0,
+        "self_employment_2025_26": 30000,
+        "property_2025_26": 0,
+        "self_employment_2026_27": 20000,
+        "property_2026_27": 0,
+        "self_employed_businesses": 1
+      },
+      "expected": {
+        "qualifying_income_2024_25": 50000,
+        "qualifying_income_2025_26": 30000,
+        "qualifying_income_2026_27": 20000,
+        "required": "Not on these figures",
+        "start_date": "None on these figures",
+        "deciding_tax_year": "None",
+        "first_quarterly_deadline": "None on these figures",
+        "quarterly_updates_per_year": 0
+      },
+      "tolerance": "exact",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "The test is 'over', so equality does not pass."
+    },
+    {
+      "scenario": "Two trades plus property over £50,000",
+      "inputs": {
+        "self_employment_2024_25": 45000,
+        "property_2024_25": 10000,
+        "self_employment_2025_26": 45000,
+        "property_2025_26": 10000,
+        "self_employment_2026_27": 45000,
+        "property_2026_27": 10000,
+        "self_employed_businesses": 2
+      },
+      "expected": {
+        "qualifying_income_2024_25": 55000,
+        "qualifying_income_2025_26": 55000,
+        "qualifying_income_2026_27": 55000,
+        "required": "Yes",
+        "start_date": "6 April 2026",
+        "deciding_tax_year": "2024/25",
+        "first_quarterly_deadline": "7 August 2026",
+        "quarterly_updates_per_year": 12
+      },
+      "tolerance": "exact",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "£55,000 > £50,000. Three sources x 4."
+    },
+    {
+      "scenario": "Below every threshold",
+      "inputs": {
+        "self_employment_2024_25": 12000,
+        "property_2024_25": 0,
+        "self_employment_2025_26": 15000,
+        "property_2025_26": 0,
+        "self_employment_2026_27": 16000,
+        "property_2026_27": 0,
+        "self_employed_businesses": 1
+      },
+      "expected": {
+        "qualifying_income_2024_25": 12000,
+        "qualifying_income_2025_26": 15000,
+        "qualifying_income_2026_27": 16000,
+        "required": "Not on these figures",
+        "start_date": "None on these figures",
+        "deciding_tax_year": "None",
+        "first_quarterly_deadline": "None on these figures",
+        "quarterly_updates_per_year": 0
+      },
+      "tolerance": "exact",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "No phase is passed."
+    },
+    {
+      "scenario": "Only 2025/26 entered",
+      "inputs": {
+        "self_employment_2025_26": 31000,
+        "property_2025_26": 0,
+        "self_employed_businesses": 1,
+        "self_employment_2024_25": null,
+        "property_2024_25": null,
+        "self_employment_2026_27": null,
+        "property_2026_27": null
+      },
+      "expected": {
+        "qualifying_income_2024_25": 0,
+        "qualifying_income_2025_26": 31000,
+        "qualifying_income_2026_27": 0,
+        "required": "Yes",
+        "start_date": "6 April 2027",
+        "deciding_tax_year": "2025/26",
+        "first_quarterly_deadline": "7 August 2027",
+        "quarterly_updates_per_year": 4
+      },
+      "tolerance": "exact",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "£31,000 > £30,000."
+    }
+  ],
+  "TAX-023": [
+    {
+      "scenario": "2026/27, low costs",
+      "inputs": {
+        "tax_year": "2026/27",
+        "trading_income": 2400,
+        "allowable_expenses": 300,
+        "allowance_available": true
+      },
+      "expected": {
+        "trading_allowance": 1000,
+        "taxable_using_allowance": 1400,
+        "taxable_using_expenses": 2100,
+        "loss_using_expenses": 0,
+        "lower_taxable_profit": 1400,
+        "lower_method": "Trading allowance",
+        "difference_between_methods": 700,
+        "tell_hmrc": "Yes",
+        "register_by": "5 October 2027"
+      },
+      "tolerance": "±£0.01",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "2400-1000=1400; 2400-300=2100."
+    },
+    {
+      "scenario": "Same income under the proposed allowance",
+      "inputs": {
+        "tax_year": "2027/28",
+        "trading_income": 2400,
+        "allowable_expenses": 300,
+        "allowance_available": true
+      },
+      "expected": {
+        "trading_allowance": 3000,
+        "taxable_using_allowance": 0,
+        "taxable_using_expenses": 2100,
+        "loss_using_expenses": 0,
+        "lower_taxable_profit": 0,
+        "lower_method": "Trading allowance",
+        "difference_between_methods": 2100,
+        "tell_hmrc": "Not usually for this income alone",
+        "register_by": "Not usually needed"
+      },
+      "tolerance": "±£0.01",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "£2,400 is within £3,000."
+    },
+    {
+      "scenario": "High costs make expenses better",
+      "inputs": {
+        "tax_year": "2026/27",
+        "trading_income": 8000,
+        "allowable_expenses": 3500,
+        "allowance_available": true
+      },
+      "expected": {
+        "trading_allowance": 1000,
+        "taxable_using_allowance": 7000,
+        "taxable_using_expenses": 4500,
+        "loss_using_expenses": 0,
+        "lower_taxable_profit": 4500,
+        "lower_method": "Actual expenses",
+        "difference_between_methods": 2500,
+        "tell_hmrc": "Yes",
+        "register_by": "5 October 2027"
+      },
+      "tolerance": "±£0.01",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "8000-1000=7000; 8000-3500=4500."
+    },
+    {
+      "scenario": "Income exactly at the allowance",
+      "inputs": {
+        "tax_year": "2026/27",
+        "trading_income": 1000,
+        "allowable_expenses": 0,
+        "allowance_available": true
+      },
+      "expected": {
+        "trading_allowance": 1000,
+        "taxable_using_allowance": 0,
+        "taxable_using_expenses": 1000,
+        "loss_using_expenses": 0,
+        "lower_taxable_profit": 0,
+        "lower_method": "Trading allowance",
+        "difference_between_methods": 1000,
+        "tell_hmrc": "Not usually for this income alone",
+        "register_by": "Not usually needed"
+      },
+      "tolerance": "±£0.01",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "Income of £1,000 is fully covered."
+    },
+    {
+      "scenario": "Costs exceed income",
+      "inputs": {
+        "tax_year": "2026/27",
+        "trading_income": 1500,
+        "allowable_expenses": 2000,
+        "allowance_available": true
+      },
+      "expected": {
+        "trading_allowance": 1000,
+        "taxable_using_allowance": 500,
+        "taxable_using_expenses": 0,
+        "loss_using_expenses": 500,
+        "lower_taxable_profit": 0,
+        "lower_method": "Actual expenses (records a loss)",
+        "difference_between_methods": 500,
+        "tell_hmrc": "Yes",
+        "register_by": "5 October 2027"
+      },
+      "tolerance": "±£0.01",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "Loss 2000-1500=500. The allowance cannot create a loss."
+    },
+    {
+      "scenario": "Allowance not available",
+      "inputs": {
+        "tax_year": "2026/27",
+        "trading_income": 900,
+        "allowable_expenses": 100,
+        "allowance_available": false
+      },
+      "expected": {
+        "trading_allowance": 1000,
+        "taxable_using_allowance": null,
+        "taxable_using_expenses": 800,
+        "loss_using_expenses": 0,
+        "lower_taxable_profit": 800,
+        "lower_method": "Actual expenses (allowance not available)",
+        "difference_between_methods": null,
+        "tell_hmrc": "Yes",
+        "register_by": "5 October 2027"
+      },
+      "tolerance": "±£0.01",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "No exempt slice, so 900-100=800 is reported."
+    },
+    {
+      "scenario": "Costs equal the allowance",
+      "inputs": {
+        "tax_year": "2026/27",
+        "trading_income": 5000,
+        "allowable_expenses": 1000,
+        "allowance_available": true
+      },
+      "expected": {
+        "trading_allowance": 1000,
+        "taxable_using_allowance": 4000,
+        "taxable_using_expenses": 4000,
+        "loss_using_expenses": 0,
+        "lower_taxable_profit": 4000,
+        "lower_method": "Both give the same profit",
+        "difference_between_methods": 0,
+        "tell_hmrc": "Yes",
+        "register_by": "5 October 2027"
+      },
+      "tolerance": "±£0.01",
+      "ruleset": "uk-2026-27-v1",
+      "derivation": "Both 4000."
+    }
   ]
 }

@@ -329,7 +329,7 @@ describe("Professionalisation Phase 6: Codebase & Architecture File Audits", () 
     const footerContent = fs.readFileSync(path.join(rootDir, "apps/web/src/components/layout/Footer.tsx"), "utf8");
     assert.ok(footerContent.includes("UK Calculator Platform"));
     assert.ok(footerContent.includes("A Jomovate Digital Product"));
-    assert.ok(footerContent.includes("Developed by Daramola Digital Labs."));
+    assert.ok(footerContent.includes("Developed by Jomovate Digital Labs."));
     assert.strictEqual(footerContent.includes("Operated by Jomovate"), false);
   });
 

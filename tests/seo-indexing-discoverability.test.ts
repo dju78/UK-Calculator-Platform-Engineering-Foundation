@@ -14,9 +14,9 @@ import {
 test("SEO Indexing, Discoverability & Crawl Architecture Suite", async (t: any) => {
   const rootDir = getMonorepoRootDir();
 
-  await t.test("Sitemap Completeness: exact 284 URLs breakdown across calculators, categories, governance and static pages", () => {
+  await t.test("Sitemap Completeness: exact 286 URLs breakdown across calculators, categories, governance and static pages", () => {
     const sitemapRoutes = getSitemapRouteList();
-    assert.strictEqual(sitemapRoutes.length, 284, "Sitemap must contain exactly 284 production URLs");
+    assert.strictEqual(sitemapRoutes.length, 286, "Sitemap must contain exactly 286 production URLs");
 
     const calculatorRoutes = sitemapRoutes.filter((r) => r.startsWith("/calculators/"));
     const categoryRoutes = sitemapRoutes.filter((r) => r.startsWith("/category/"));
@@ -30,7 +30,7 @@ test("SEO Indexing, Discoverability & Crawl Architecture Suite", async (t: any) 
     ];
     const staticRoutes = ["/", "/privacy", "/terms", "/disclaimer", "/commercial-disclosure", "/accessibility"];
 
-    assert.strictEqual(calculatorRoutes.length, 253, "Must include all 253 calculator routes");
+    assert.strictEqual(calculatorRoutes.length, 255, "Must include all 255 calculator routes");
     assert.strictEqual(categoryRoutes.length, 19, "Must include all 19 category hub routes");
     assert.strictEqual(governanceRoutes.length, 6, "Must include all 6 editorial trust routes");
     assert.strictEqual(staticRoutes.length, 6, "Must include all 6 static/legal routes");
@@ -88,8 +88,8 @@ test("SEO Indexing, Discoverability & Crawl Architecture Suite", async (t: any) 
       idSet.add(calc.id);
     }
 
-    assert.strictEqual(slugSet.size, 253);
-    assert.strictEqual(idSet.size, 253);
+    assert.strictEqual(slugSet.size, 255);
+    assert.strictEqual(idSet.size, 255);
   });
 
   await t.test("robots.txt: allows search crawler access while disallowing embed widgets and internal APIs", () => {
@@ -127,8 +127,8 @@ test("SEO Indexing, Discoverability & Crawl Architecture Suite", async (t: any) 
       descriptions.add(desc);
     }
 
-    assert.strictEqual(titles.size, 253);
-    assert.strictEqual(descriptions.size, 253);
+    assert.strictEqual(titles.size, 255);
+    assert.strictEqual(descriptions.size, 255);
   });
 
   await t.test("Information Architecture & Zero Orphans: every calculator is assigned to a category with cross-linking", () => {
@@ -153,10 +153,10 @@ test("SEO Indexing, Discoverability & Crawl Architecture Suite", async (t: any) 
 
   await t.test("Schema.org Coverage: 100% of calculators and categories map to official Schema.org ApplicationCategory", () => {
     const audit = evaluateCalculatorSEOCoverage(calculatorRegistry);
-    assert.strictEqual(audit.totalCalculators, 253);
-    assert.strictEqual(audit.withCanonical, 253);
-    assert.strictEqual(audit.withCustomDescription, 253);
-    assert.strictEqual(audit.withSchemaApplicationCategory, 253);
+    assert.strictEqual(audit.totalCalculators, 255);
+    assert.strictEqual(audit.withCanonical, 255);
+    assert.strictEqual(audit.withCustomDescription, 255);
+    assert.strictEqual(audit.withSchemaApplicationCategory, 255);
     assert.strictEqual(audit.totalCategories, 19);
     assert.strictEqual(audit.categoriesWithMetadata, 19);
     assert.strictEqual(audit.coverageComplete, true);
