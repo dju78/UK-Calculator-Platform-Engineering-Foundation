@@ -1315,7 +1315,7 @@ export const wave2Mappings: Record<string, FieldDef[]> = {
     { name: "target_zone", label: "To time zone", type: "text", defaultValue: "America/New_York" }
   ],
   "DAT-009": [
-    { name: "shifts", label: "Shifts", type: "text", defaultValue: '[{"day":"Monday","start":"09:00","end":"17:00","break_minutes":30}]', helperText: 'A list of shifts, each with a day, start, end and unpaid break minutes.' },
+    { name: "shifts", label: "Shifts", type: "text", defaultValue: '[{"day":"Monday","start":"09:00","end":"17:00","break_minutes":30}]', helperText: "Select a working day, start and end times, and any unpaid break in minutes." },
     { name: "overtime_threshold", label: "Overtime after (hours a week)", type: "number", defaultValue: 40 },
     { name: "hourly_rate", label: "Hourly rate", type: "number", defaultValue: 15, group: "Pay" },
     { name: "overtime_multiplier", label: "Overtime multiplier", type: "number", defaultValue: 1.5, group: "Pay", helperText: "1.5 for time and a half." }

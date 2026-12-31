@@ -33,9 +33,9 @@ test.describe('Everyday Utilities Calculators', () => {
         // Fill form fields. From/To are accessible text inputs (not <select>
         // elements) in the production Currency Converter, so drive them with
         // fill() rather than selectOption().
-        await page.getByLabel(/Amount/i).fill('100');
-        await page.getByLabel(/From/i).fill('GBP');
-        await page.getByLabel(/To/i).fill('USD');
+        await page.getByLabel('Amount', { exact: true }).fill('100');
+        await page.getByRole('textbox', { name: 'From', exact: true }).fill('GBP');
+        await page.getByRole('textbox', { name: 'To', exact: true }).fill('USD');
         
         await page.getByRole('button', { name: /Calculate/i }).click();
 

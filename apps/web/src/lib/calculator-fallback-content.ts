@@ -31,7 +31,7 @@ export interface FallbackWorkedExample {
   engineInputs: Record<string, number | string | boolean>;
   steps: string[];
   /** Figures quoted in the steps, each verified against the engine output of the same key. */
-  outputs: Array<{ key: string; label: string; value: number }>;
+  outputs: Array<{ key: string; label: string; value: number | string }>;
 }
 
 export interface PriorityFallbackContent {
@@ -40,6 +40,7 @@ export interface PriorityFallbackContent {
   methodology: string;
   workedExample: FallbackWorkedExample;
   keyPoints: string[];
+  keyPointsTitle?: string;
   faqs: FallbackFaq[];
   sources: FallbackSource[];
 }
@@ -112,6 +113,79 @@ export const PRIORITY_FALLBACK_CONTENT: Record<string, PriorityFallbackContent> 
       },
     ],
     sources: [CCA_S94, EARLY_SETTLEMENT_REGS, CCA_S95A],
+  },
+  "MAT-006": {
+    title: "How to add, subtract, multiply and divide fractions",
+    summary: "Use the calculator to find an exact simplified fraction and its decimal equivalent. Enter two fractions (or whole numbers), select an operation and follow the working shown with your result.",
+    methodology: "For addition and subtraction, rewrite both fractions with a common denominator, then add or subtract their numerators. For multiplication, multiply the two numerators and the two denominators. For division, invert the second fraction and multiply. Finally, divide the numerator and denominator by their greatest common divisor to simplify.",
+    workedExample: {
+      scenario: "Add 1/2 and 1/3.",
+      engineInputs: { a: "1/2", b: "1/3", op: "+" },
+      steps: [
+        "Use the common denominator 6: 1/2 = 3/6 and 1/3 = 2/6.",
+        "Add the numerators while keeping the denominator: 3/6 + 2/6 = 5/6.",
+        "5 and 6 share no common factor other than 1, so the result is already simplified.",
+        "The decimal equivalent is approximately 0.83333333.",
+      ],
+      outputs: [
+        { key: "fraction", label: "Simplified fraction", value: "5/6" },
+        { key: "decimal", label: "Decimal equivalent", value: 0.83333333 },
+      ],
+    },
+    keyPointsTitle: "Tips for working with fractions",
+    keyPoints: [
+      "A denominator can never be zero. Division by a fraction with a zero numerator is also undefined.",
+      "Negative fractions and whole numbers are supported. For a mixed number such as 1 and 1/2, enter the improper fraction 3/2.",
+      "The fraction answer is exact within the supported input range. The decimal equivalent is rounded to a maximum of eight decimal places.",
+    ],
+    faqs: [
+      { question: "How do I add fractions with different denominators?", answer: "Find a common denominator, express both fractions using it, add the numerators, and simplify the resulting fraction." },
+      { question: "How do I divide fractions?", answer: "Turn the second fraction upside down and multiply, then simplify. You cannot divide by zero." },
+      { question: "Can I use negative fractions or whole numbers?", answer: "Yes. Enter a negative fraction such as -3/4 or a whole number such as 2." },
+    ],
+    sources: [],
+  },
+  "DAT-009": {
+    title: "How to calculate weekly work hours and overtime pay",
+    summary: "Build a weekly time card from start and finish times, unpaid breaks and your agreed hourly rate. The results show hours worked, overtime and estimated gross pay, including shifts that cross midnight.",
+    methodology: "For each day, deduct unpaid break minutes from the elapsed shift time. An end time earlier than the start time is treated as the following day. Add the worked hours and compare the total with your weekly overtime threshold. Regular hours are paid at the entered hourly rate, and overtime hours at the rate multiplied by the chosen overtime multiplier. Set the overtime threshold to zero if no separate overtime calculation applies.",
+    workedExample: {
+      scenario: "Five shifts from 08:00 to 18:00, with a 30-minute unpaid break each day. Hourly pay is £15 and hours above 40 are paid at 1.5 times that rate.",
+      engineInputs: {
+        shifts: JSON.stringify(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map(day => ({ day, start: "08:00", end: "18:00", break_minutes: 30 }))),
+        overtime_threshold: 40,
+        hourly_rate: 15,
+        overtime_multiplier: 1.5,
+      },
+      steps: [
+        "Each ten-hour shift contains a half-hour unpaid break, leaving 9.5 hours worked.",
+        "Five shifts × 9.5 hours = 47.5 total hours; 40 regular and 7.5 overtime.",
+        "Regular pay = 40 × £15 = £600.",
+        "Overtime pay = 7.5 × £22.50 = £168.75.",
+        "Estimated gross pay = £768.75 before deductions.",
+      ],
+      outputs: [
+        { key: "total_hours", label: "Hours worked", value: 47.5 },
+        { key: "regular_hours", label: "Regular hours", value: 40 },
+        { key: "overtime_hours", label: "Overtime hours", value: 7.5 },
+        { key: "regular_pay", label: "Regular pay", value: 600 },
+        { key: "overtime_pay", label: "Overtime pay", value: 168.75 },
+        { key: "total_pay", label: "Gross pay", value: 768.75 },
+      ],
+    },
+    keyPointsTitle: "Timesheet considerations",
+    keyPoints: [
+      "Enter one shift per working day in the week. Use a separate calculation for another week.",
+      "Paid breaks are not deducted. Enter only the unpaid minutes that should reduce working time.",
+      "Enter your contracted overtime threshold, hourly rate and multiplier; this tool does not determine employment entitlement.",
+      "The pay estimate excludes tax, National Insurance, pension and other payroll deductions.",
+    ],
+    faqs: [
+      { question: "Can the calculator handle night shifts?", answer: "Yes. For example, 22:00 to 06:00 is eight elapsed hours before any unpaid break." },
+      { question: "What does 7.5 hours mean?", answer: "7.5 decimal hours means 7 hours and 30 minutes, not 7 hours and 50 minutes." },
+      { question: "Does it calculate take-home pay?", answer: "No. It estimates gross pay before deductions. Use the take-home pay calculator separately to estimate net pay." },
+    ],
+    sources: [],
   },
   "AUT-003": {
     title: "How PCP car finance and balloon payments work",

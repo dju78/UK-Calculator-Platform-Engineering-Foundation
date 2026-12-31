@@ -4,6 +4,9 @@ import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { calculate } from "../../../../../dist/packages/calculation-engine/src/engine.js";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { ShiftEditor } from "./ShiftEditor";
+import { readShiftRows, validateShiftRows } from "./shiftRows";
+import { fractionCalculation } from "../../../../../dist/packages/calculation-engine/src/math/fractions.js";
 import type { FieldDef, PeriodicResultConfig } from "./fieldTypes";
 import { NOTE_OUTPUT_KEYS, PROVEN_DUPLICATE_SUPPRESSIONS } from "./fieldMappings";
 import { formatOutputValue } from "./outputFormats";
@@ -11,6 +14,7 @@ import { formatOutputLabel } from "@/lib/outputLabels";
 import { getLiveCalculator } from "@/lib/calculators";
 import { generateResultSummaryText } from "@/lib/exportUtils";
 import { ResultActions } from "./ResultActions";
+import { ResultComposition } from "./ResultComposition";
 import { trackCalculatorView, trackCalculationCompleted } from "@/lib/analytics";
 
 export type { FieldDef };
@@ -124,6 +128,11 @@ export function DynamicCalculator({
         // The companion field itself is not sent separately.
         if (field.name.endsWith("_custom")) continue;
 
+        if (calculatorId === "DAT-009" && field.name === "shifts") {
+          transformed[field.name] = validateShiftRows(readShiftRows(raw));
+          continue;
+        }
+
         let value: any = raw;
         if (field.type !== "text" && field.type !== "select") {
           value = Number(value);
@@ -228,10 +237,15 @@ export function DynamicCalculator({
   }, [result, calculatorId, calculatorName, calculatorSlug, rulesSensitive, inputs, visibleFields, outputs, primaryResult, formatOutput]);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-      <Card>
-        <CardHeader>
+    <div className="uk-calculator-grid">
+      <Card className="uk-input-panel">
+        <CardHeader className="flex items-center justify-between gap-2">
           <CardTitle>Inputs</CardTitle>
+          <button type="button" className="uk-text-button text-sm" onClick={() => {
+            const initial: Inputs = {};
+            for (const field of fields) if (field.defaultValue !== undefined) initial[field.name] = field.defaultValue;
+            setInputs(initial); setResult(null); setError(null); setIsDirty(false);
+          }}>Reset inputs</button>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleCalculate} className="flex flex-col gap-4">
@@ -247,7 +261,9 @@ export function DynamicCalculator({
                   const helpId = field.helperText ? `${controlId}-help` : undefined;
                   return (
                     <div key={field.name}>
-                      {field.type === "select" ? (
+                      {calculatorId === "DAT-009" && field.name === "shifts" ? (
+                        <ShiftEditor value={inputs[field.name]} onChange={value => updateField(field.name, value)} />
+                      ) : field.type === "select" ? (
                         <div className="flex flex-col gap-1.5 w-full">
                           <label
                             htmlFor={controlId}
@@ -259,7 +275,7 @@ export function DynamicCalculator({
                             id={controlId}
                             name={field.name}
                             aria-describedby={helpId}
-                            className="flex h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-2xs focus:outline-none focus:ring-2 focus:ring-slate-900 transition-colors"
+                            className="flex h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-2xs focus:outline-none focus:ring-2 focus:ring-slate-900 transition-colors"
                             value={inputs[field.name] ?? ""}
                             onChange={e => updateField(field.name, e.target.value)}
                           >
@@ -278,6 +294,7 @@ export function DynamicCalculator({
                           type={field.type || "number"}
                           inputMode={field.type === "text" ? undefined : "decimal"}
                           step={field.type === "text" ? undefined : "any"}
+                          min={calculatorId === "DAT-009" && field.type === "number" ? (field.name === "overtime_multiplier" ? 1 : 0) : undefined}
                           aria-describedby={helpId}
                           value={inputs[field.name] ?? ""}
                           onChange={e => updateField(field.name, e.target.value)}
@@ -295,7 +312,7 @@ export function DynamicCalculator({
             ))}
             <button
               type="submit"
-              className="mt-4 bg-slate-900 text-white rounded-lg h-10 px-5 font-medium hover:bg-slate-800 transition-colors shadow-2xs cursor-pointer"
+              className="uk-primary-action mt-2 w-full"
             >
               Calculate
             </button>
@@ -308,7 +325,7 @@ export function DynamicCalculator({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="uk-result-panel">
         <CardHeader>
           <CardTitle>Results</CardTitle>
         </CardHeader>
@@ -317,7 +334,7 @@ export function DynamicCalculator({
               rather than leaving screen-reader users to discover the change. */}
           <div aria-live="polite" aria-atomic="false" id="results-container" ref={resultsRef}>
           {!result || isDirty ? (
-            <p className="text-slate-600 italic">Enter values and calculate to see results.</p>
+            <div className="uk-empty-result"><p className="font-semibold text-slate-800">Your estimate will appear here</p><p className="text-slate-600 mt-2">Enter values and calculate to see results.</p></div>
           ) : (
             <div className="flex flex-col gap-4">
               {result.rulesetId && (
@@ -341,12 +358,12 @@ export function DynamicCalculator({
                       .map(r => (
                         <div
                           key={r.key}
-                          className="flex flex-col gap-1 rounded-xl border border-slate-200/90 bg-slate-50/80 p-3.5 shadow-2xs min-w-0"
+                          className="uk-result-tile flex flex-col gap-1 min-w-0"
                         >
                           <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">{r.label}</span>
                           <span
                             data-output-key={r.key}
-                            className="text-xl font-bold text-slate-950 break-words"
+                            className="uk-result-number break-words"
                           >
                             {formatOutput(r.key, outputs[r.key])}
                           </span>
@@ -359,18 +376,20 @@ export function DynamicCalculator({
                 </section>
               )}
 
+              <ResultComposition calculatorId={calculatorId} outputs={outputs} />
+
               <div className="grid grid-cols-1 gap-2" data-testid="detail-results">
                 {detailEntries.map(([k, v]) => (
                   <div
                     key={k}
-                    className="flex justify-between items-center gap-3 py-2.5 border-b border-slate-100 last:border-0 min-w-0"
+                    className="flex flex-wrap justify-between items-center gap-3 py-2.5 border-b border-slate-100 last:border-0 min-w-0"
                   >
                     <span className="text-sm font-medium text-slate-600">
                       {formatOutputLabel(k)}
                     </span>
                     <span
                       data-output-key={k}
-                      className="text-lg font-semibold text-slate-900 text-right break-words"
+                      className="uk-detail-value text-right break-words min-w-0"
                     >
                       {formatOutput(k, v)}
                     </span>
@@ -386,6 +405,15 @@ export function DynamicCalculator({
                     </span>
                   ))}
                 </div>
+              )}
+
+              {calculatorId === "MAT-006" && (
+                <section aria-label="Step-by-step solution" className="rounded-xl border border-slate-200 bg-slate-50 p-4 min-w-0">
+                  <h3 className="font-semibold text-slate-900 mb-2">Step-by-step solution</h3>
+                  <ol className="list-decimal pl-5 space-y-2 text-sm text-slate-700 break-words">
+                    {fractionCalculation({ a: String(inputs.a), b: String(inputs.b), op: String(inputs.op) }).steps.map((step, index) => <li key={index}>{step}</li>)}
+                  </ol>
+                </section>
               )}
 
               {noteEntries.length > 0 && (
@@ -444,7 +472,21 @@ export function DynamicCalculator({
                 </div>
               )}
 
-              {result.schedule && result.schedule.length > 0 && (
+              {calculatorId === "DAT-009" && result.schedule?.length > 0 && (
+                <section aria-label="Shift breakdown" className="mt-4">
+                  <h3 className="font-semibold text-slate-900 mb-3">Shift breakdown</h3>
+                  <div className="grid gap-2">
+                    {result.schedule.map((row: { day: string; start: string; end: string; break_minutes: number; worked_hours: number; crossed_midnight: boolean }, index: number) => (
+                      <div key={index} className="rounded-lg border border-slate-200 p-3 min-w-0">
+                        <div className="flex flex-wrap justify-between gap-2"><span className="font-semibold text-sm text-slate-900">{row.day}</span><span className="font-bold text-slate-950">{formatOutput("total_hours", row.worked_hours)}</span></div>
+                        <p className="mt-1 text-sm text-slate-600">{row.start}–{row.end}{row.crossed_midnight ? " (overnight)" : ""} · {row.break_minutes} min unpaid break</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {calculatorId !== "DAT-009" && result.schedule && result.schedule.length > 0 && (
                 <div className="mt-6">
                   <h3 className="font-semibold text-slate-900 mb-3">
                     Amortisation Schedule (Sample)
