@@ -39,6 +39,7 @@ const POPULAR_SUGGESTIONS = [
 
 export function CalculatorBrowser() {
   const [search, setSearch] = useState("");
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [activeFilterTab, setActiveFilterTab] = useState<"all" | "favourites" | "recents">("all");
   
@@ -97,6 +98,20 @@ export function CalculatorBrowser() {
   }, [search, selectedCategory, activeFilterTab, favouriteSlugs, recentSlugs]);
 
   const isFiltering = search.trim().length > 0 || selectedCategory !== "All" || activeFilterTab !== "all";
+  // Suggestions reuse the same validated registry, aliases and active filters.
+  // They are interaction-only: all directory links remain server-rendered on
+  // the unfiltered homepage and no new route or indexable page is introduced.
+  const suggestions = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return [];
+    const rank = (calc: CalculatorDefinition) => {
+      const name = calc.name.toLowerCase();
+      return name === query ? 0 : name.startsWith(query) ? 1 : name.includes(query) ? 2 : 3;
+    };
+    return [...filtered].sort((a, b) => rank(a) - rank(b)).slice(0, 6);
+  }, [search, filtered]);
+  const showSuggestions = suggestionsOpen && suggestions.length > 0;
+
 
   // Privacy-Safe Search Analytics
   useEffect(() => {
@@ -132,6 +147,7 @@ export function CalculatorBrowser() {
 
   const handleResetFilters = () => {
     setSearch("");
+    setSuggestionsOpen(false);
     setSelectedCategory("All");
     setActiveFilterTab("all");
   };
@@ -187,10 +203,39 @@ export function CalculatorBrowser() {
           Browse and search {liveCalculators.length} free UK calculators across {liveCategories.length} categories for tax, property, finance, investments and everyday calculations.
         </p>
         <div className="uk-search-row">
-          <div className="flex-1 min-w-0">
-            <Input id="calculator-search" placeholder="Search calculators..." value={search} onChange={e => setSearch(e.target.value)} aria-label="Search calculators" />
+          <div className="uk-search-control flex-1 min-w-0"
+            onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setSuggestionsOpen(false); }}
+            onKeyDown={e => {
+              if (e.key === "Escape" && showSuggestions) {
+                e.preventDefault();
+                e.currentTarget.querySelector("input")?.focus();
+                setSuggestionsOpen(false);
+              }
+            }}>
+            <Input id="calculator-search" placeholder="Search calculators..." value={search}
+              onFocus={() => setSuggestionsOpen(true)}
+              onChange={e => { setSearch(e.target.value); setSuggestionsOpen(true); }}
+              aria-label="Search calculators"
+              aria-controls={showSuggestions ? "quick-search-suggestions" : undefined}
+              autoComplete="off" />
+            {showSuggestions && (
+              <div id="quick-search-suggestions" className="uk-search-suggestions" role="region" aria-label="Quick search suggestions">
+                <p className="uk-search-suggestion-heading">Matching calculators</p>
+                <ul>
+                  {suggestions.map(calc => (
+                    <li key={calc.id}>
+                      <Link href={calculatorPath(calc.slug)} prefetch={false} aria-label={`Open ${calc.name} directly`} className="uk-search-suggestion">
+                        <span className="min-w-0"><strong>{calc.name}</strong><small>{calc.category}</small></span>
+                        <span aria-hidden="true">→</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <a href="#calculator-directory" className="uk-search-all" onClick={() => setSuggestionsOpen(false)}>View all {filtered.length} matching {filtered.length === 1 ? "calculator" : "calculators"} <span aria-hidden="true">→</span></a>
+              </div>
+            )}
           </div>
-          <a href="#calculator-directory" className="uk-primary-action">Browse directory <span aria-hidden="true">→</span></a>
+          <a href="#calculator-directory" className="uk-primary-action" onClick={() => setSuggestionsOpen(false)}>Browse directory <span aria-hidden="true">→</span></a>
         </div>
         {!isFiltering && (
           <div className="flex flex-wrap justify-center items-center gap-x-2 gap-y-1 text-sm">

@@ -38,3 +38,27 @@ for (const [slug, composition] of [
     await expect(page.locator("[data-output-key]")).toHaveCount(0);
   });
 }
+
+test("live homepage suggestions follow real registry links and keyboard dismissal", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const search = page.getByLabel("Search calculators");
+  const suggestions = page.getByRole("region", { name: "Quick search suggestions" });
+  await expect(suggestions).toHaveCount(0);
+  await search.fill("PAYE");
+  const income = suggestions.getByRole("link", { name: "Open UK Income Tax Calculator directly" });
+  await expect(income).toHaveAttribute("href", "/calculators/uk-income-tax-calculator");
+  await expect(suggestions).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations.filter(v => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+  await search.press("Escape");
+  await expect(suggestions).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "UK Income Tax Calculator", exact: true })).toBeVisible();
+  await search.fill("UK mortgage");
+  const mortgage = suggestions.getByRole("link", { name: "Open UK Mortgage Calculator directly" });
+  await expect(mortgage).toBeVisible();
+  await mortgage.focus();
+  await mortgage.press("Enter");
+  await expect(page).toHaveURL(/\/calculators\/uk-mortgage-calculator$/);
+});

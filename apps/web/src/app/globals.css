@@ -63,6 +63,16 @@ body {
 .uk-display { font-family: var(--uk-editorial); font-size: clamp(30px, 4vw, 44px); font-weight: 700; line-height: 1.18; letter-spacing: -.5px; color: var(--uk-deep-navy); max-width: 810px; }
 .uk-search-row { display: flex; align-items: center; gap: 8px; width: min(100%, 720px); margin-top: 4px; }
 .uk-search-row input { height: 48px; font-size: 16px; border: 1px solid var(--uk-outline); box-shadow: none; }
+.uk-search-control { position: relative; }
+.uk-search-suggestions { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; max-height: min(400px, 65vh); overflow-y: auto; text-align: left; background: #fff; border: 1px solid var(--uk-outline); border-radius: 8px; box-shadow: 0 6px 20px rgb(15 37 64 / 12%); }
+.uk-search-suggestion-heading { padding: 10px 14px; color: #475569; background: var(--uk-surface); font-size: 13px; font-weight: 700; }
+.uk-search-suggestion { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 49px; padding: 8px 14px; border-bottom: 1px solid #e9e8e5; color: var(--uk-navy); text-decoration: none; }
+.uk-search-suggestion strong, .uk-search-suggestion small { display: block; overflow-wrap: anywhere; }
+.uk-search-suggestion small { color: #475569; font-size: 12px; }
+.uk-search-suggestion:hover, .uk-search-suggestion:focus-visible, .uk-search-all:hover { background: #e4f3eb; color: var(--uk-emerald); }
+.uk-search-suggestions a:focus-visible { outline-offset: -3px; }
+.uk-search-all { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 10px 14px; color: var(--uk-emerald); font-weight: 700; font-size: 14px; }
+
 .uk-section-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 20px; border-bottom: 1px solid var(--uk-outline); padding-bottom: 12px; }
 .uk-section-heading h2 { color: var(--uk-navy); font-family: var(--uk-editorial); font-weight: 700; font-size: clamp(22px, 2.5vw, 28px); line-height: 1.3; }
 .uk-section-heading p { color: #475569; margin-top: 4px; font-size: 14px; }
